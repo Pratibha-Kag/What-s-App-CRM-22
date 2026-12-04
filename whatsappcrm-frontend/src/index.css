@@ -1,0 +1,180 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --primary: #0a3d62;
+    --primary-foreground: #ffffff;
+    --secondary: #f1f5f9;
+    --secondary-foreground: #0a3d62;
+    --accent: #0a3d62;
+    --accent-foreground: #ffffff;
+    --background: #f8fafc;
+    --foreground: #0f172a;
+    --card: #ffffff;
+    --card-foreground: #0f172a;
+    --border: #e2e8f0;
+    --input: #e2e8f0;
+    --ring: #0a3d62;
+    --radius: 0.75rem;
+  }
+
+  /* Global Shadow Enforcer - Enterprise depth (scoped to non-glass contexts) */
+  :not(.glassmorphism-admin-root):not(.super-admin-glass-root):not(.glassmorphism-landing-root) .shadow-sm,
+  :not(.glassmorphism-admin-root):not(.super-admin-glass-root):not(.glassmorphism-landing-root) .shadow,
+  :not(.glassmorphism-admin-root):not(.super-admin-glass-root):not(.glassmorphism-landing-root) .shadow-md,
+  :not(.glassmorphism-admin-root):not(.super-admin-glass-root):not(.glassmorphism-landing-root) .shadow-lg,
+  :not(.glassmorphism-admin-root):not(.super-admin-glass-root):not(.glassmorphism-landing-root) .shadow-xl,
+  :not(.glassmorphism-admin-root):not(.super-admin-glass-root):not(.glassmorphism-landing-root) .shadow-2xl,
+  :not(.glassmorphism-admin-root):not(.super-admin-glass-root):not(.glassmorphism-landing-root) .crm-card,
+  :not(.glassmorphism-admin-root):not(.super-admin-glass-root):not(.glassmorphism-landing-root) .crm-table-container,
+  :not(.glassmorphism-admin-root):not(.super-admin-glass-root):not(.glassmorphism-landing-root) [class*="shadow-"] {
+    box-shadow: rgba(0, 0, 0, 0.08) 0px 2px 4px, rgba(0, 0, 0, 0.06) 0px 2px 6px;
+  }
+}
+
+@layer components {
+
+  /* Global Card Style */
+  .crm-card {
+    @apply rounded-xl bg-white p-5 transition-all duration-300 border border-slate-100/50 break-words overflow-hidden;
+    box-shadow: rgba(0, 0, 0, 0.16) 0px 3px 6px, rgba(0, 0, 0, 0.23) 0px 3px 6px;
+  }
+
+  .crm-card:hover {
+    @apply -translate-y-[2px] cursor-pointer;
+    border: 1px solid #0a3d62;
+  }
+
+  /* Standardized Container */
+  .crm-container {
+    @apply max-w-7xl mx-auto px-4 md:px-6 lg:px-8;
+  }
+
+  /* Spacing Utilities */
+  .crm-section {
+    @apply mb-6;
+  }
+
+  .crm-grid {
+    @apply grid gap-6;
+  }
+
+  /* Enhanced Button Base */
+  .btn-primary {
+    @apply h-9 px-6 rounded-xl flex items-center justify-center transition-all duration-200 font-bold text-sm tracking-tight text-white bg-[#0a3d62] hover:opacity-90 active:scale-95;
+    box-shadow: rgba(0, 0, 0, 0.16) 0px 3px 6px, rgba(0, 0, 0, 0.23) 0px 3px 6px;
+  }
+
+  .btn-secondary {
+    @apply h-9 px-6 rounded-xl flex items-center justify-center transition-all duration-200 font-bold text-sm tracking-tight border border-slate-200 bg-white text-[#0a3d62] hover:bg-slate-50 hover:border-[#0a3d62] active:scale-95;
+  }
+
+  /* Enhanced Table */
+  .crm-table-container {
+    @apply overflow-x-auto w-full rounded-xl bg-white border border-slate-200/60;
+    box-shadow: rgba(0, 0, 0, 0.16) 0px 3px 6px, rgba(0, 0, 0, 0.23) 0px 3px 6px;
+  }
+
+  .crm-table {
+    @apply w-full text-left border-collapse min-w-[900px];
+  }
+
+  .crm-table thead {
+    @apply sticky top-0 bg-slate-50/80 backdrop-blur-md z-10;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .crm-table th {
+    @apply px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest;
+  }
+
+  .crm-table tr {
+    @apply transition-all duration-250;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .crm-table tr:hover {
+    @apply bg-gray-50;
+    border-left: 3px solid #0a3d62;
+  }
+
+  .crm-table td {
+    @apply px-6 py-4 text-xs font-medium text-slate-600;
+  }
+
+  /* Status Badges */
+  .badge {
+    @apply px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest border;
+  }
+
+  /* Global Hover Border Enforcer */
+  .crm-hover-effect {
+    @apply transition-all duration-300;
+  }
+
+  .crm-hover-effect:hover {
+    @apply -translate-y-[2px];
+    border: 1px solid #0a3d62 !important;
+  }
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  @apply bg-[#F8FAFC] text-[#1e293b];
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden !important;
+  width: 100%;
+}
+
+/* User Requested: Force all text sizes to be standard 14px */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+span,
+a,
+button,
+input,
+select,
+textarea,
+th,
+td,
+label {
+  font-size: 14px;
+  line-height: 1.5 !important;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  @apply bg-gray-300 rounded-full hover:bg-gray-400;
+}
+
+/* Phase 02: Dynamic branding tokens & mobile WebView safe-area utilities */
+:root {
+  --brand-primary: #8B5CF6;
+  --brand-accent: #10B981;
+  --brand-primary-fg: #FFFFFF;
+  --brand-accent-fg: #FFFFFF;
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

@@ -1,0 +1,807 @@
+/* ==========================================================================
+   GLASSMORPHISM ADMIN PANEL SCOPED STYLES
+   Master Theme Reference: Light Blue Glassmorphism (Reusing glassmorphismTheme & glassmorphismLanding)
+   
+   Strictly scoped to .glassmorphism-admin-root to preserve Developer 1 dashboards
+   (Super Admin, Team Leader, Support, Login) while transforming the Admin Panel.
+   ========================================================================== */
+
+.glassmorphism-admin-root {
+  --ice-white: #F1F9FC;
+  --pale-cyan: #D4F2F5;
+  --sky-blue: #A5DDF4;
+  --aqua-blue: #65CFE3;
+  --soft-blue: #85BFEF;
+  --primary-accent: #0085F5;
+  --primary-hover: #0072D6;
+  --text-dark: #102536;
+  --text-body: #334E68;
+  --text-muted: #486581;
+  --text-subtle: #627D98;
+  --glass-surface: rgba(255, 255, 255, 0.35);
+  --glass-surface-hover: rgba(255, 255, 255, 0.50);
+  --glass-border: rgba(255, 255, 255, 0.78);
+  --glass-border-subtle: rgba(255, 255, 255, 0.65);
+  --glass-shadow: 0 10px 32px rgba(0, 115, 210, 0.08);
+  --glass-shadow-lg: 0 16px 45px rgba(0, 115, 210, 0.12);
+  --glass-shadow-inset: inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.90);
+  
+  color: var(--text-dark);
+}
+
+/* 1. Neutralize index.css dark box-shadow !important enforcer with authentic soft ambient glass shadows */
+.glassmorphism-admin-root [class*="shadow-"]:not(.glass-panel):not(.glass-card):not(.crm-card):not(.glass-profile-dropdown):not([role="dialog"]),
+.super-admin-glass-root [class*="shadow-"]:not(.glass-panel):not(.glass-card):not(.crm-card):not(.glass-profile-dropdown):not([role="dialog"]) {
+  box-shadow: none !important;
+}
+
+.glassmorphism-admin-root .shadow-sm,
+.super-admin-glass-root .shadow-sm {
+  box-shadow: 0 2px 8px rgba(35, 115, 185, 0.05) !important;
+}
+
+.glassmorphism-admin-root .shadow,
+.glassmorphism-admin-root .shadow-md,
+.super-admin-glass-root .shadow,
+.super-admin-glass-root .shadow-md {
+  box-shadow: 0 6px 20px rgba(35, 115, 185, 0.08) !important;
+}
+
+.glassmorphism-admin-root .shadow-lg,
+.glassmorphism-admin-root .shadow-xl,
+.glassmorphism-admin-root .shadow-2xl,
+.super-admin-glass-root .shadow-lg,
+.super-admin-glass-root .shadow-xl,
+.super-admin-glass-root .shadow-2xl {
+  box-shadow: 0 16px 45px rgba(35, 115, 185, 0.12) !important;
+}
+
+/* Neutralize index.css hover dark border enforcer */
+.glassmorphism-admin-root .crm-card:hover,
+.glassmorphism-admin-root .crm-hover-effect:hover,
+.super-admin-glass-root .crm-card:hover,
+.super-admin-glass-root .crm-hover-effect:hover {
+  border-color: rgba(255, 255, 255, 0.98) !important;
+}
+
+/* Authentic Glassmorphism Panels & Cards matching Reference */
+.glassmorphism-admin-root .glass-panel,
+.glassmorphism-admin-root .glass-card,
+.glassmorphism-admin-root .crm-card,
+.super-admin-glass-root .glass-panel,
+.super-admin-glass-root .glass-card,
+.super-admin-glass-root .crm-card,
+.glass-panel,
+.glass-card {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.14) 100%) !important;
+  backdrop-filter: blur(22px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow: 0 8px 28px rgba(24, 98, 148, 0.08), inset 0 1px 1.5px rgba(255, 255, 255, 0.85), inset 0 -1px 1px rgba(255, 255, 255, 0.22) !important;
+  border-radius: 1.25rem;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.glassmorphism-admin-root .glass-panel:hover,
+.glassmorphism-admin-root .glass-card:hover,
+.glassmorphism-admin-root .crm-card:hover,
+.super-admin-glass-root .glass-panel:hover,
+.super-admin-glass-root .glass-card:hover,
+.super-admin-glass-root .crm-card:hover,
+.glass-panel:hover,
+.glass-card:hover {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.20) 100%) !important;
+  border-color: rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 12px 32px rgba(24, 98, 148, 0.11), inset 0 1px 2px rgba(255, 255, 255, 0.90), inset 0 -1px 1.5px rgba(255, 255, 255, 0.26) !important;
+}
+
+/* Subtle nested glass panels (activity cards, stat sub-boxes, etc.) */
+.glassmorphism-admin-root .glass-panel-subtle,
+.glassmorphism-admin-root .glass-card-subtle,
+.super-admin-glass-root .glass-panel-subtle,
+.super-admin-glass-root .glass-card-subtle,
+.glass-panel-subtle,
+.glass-card-subtle {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.08) 100%) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.68) !important;
+  box-shadow: 0 4px 16px rgba(24, 98, 148, 0.05), inset 0 1px 1px rgba(255, 255, 255, 0.70) !important;
+  border-radius: 0.875rem;
+  transition: all 0.2s ease !important;
+}
+
+.glassmorphism-admin-root .glass-panel-subtle:hover,
+.glassmorphism-admin-root .glass-card-subtle:hover,
+.super-admin-glass-root .glass-panel-subtle:hover,
+.super-admin-glass-root .glass-card-subtle:hover,
+.glass-panel-subtle:hover,
+.glass-card-subtle:hover {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.14) 100%) !important;
+  border-color: rgba(255, 255, 255, 0.86) !important;
+  box-shadow: 0 6px 20px rgba(24, 98, 148, 0.08), inset 0 1px 1.5px rgba(255, 255, 255, 0.78) !important;
+}
+
+/* Frosted glass table containers */
+.glassmorphism-admin-root .crm-table-container,
+.super-admin-glass-root .crm-table-container,
+.crm-table-container {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.14) 100%) !important;
+  backdrop-filter: blur(22px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow: 0 8px 28px rgba(24, 98, 148, 0.08), inset 0 1px 1.5px rgba(255, 255, 255, 0.85), inset 0 -1px 1px rgba(255, 255, 255, 0.22) !important;
+  border-radius: 1.25rem;
+}
+
+/* 2. Admin Background - Multi-layered Aurora Glassmorphism Theme (Balanced Multi-directional Blend) */
+.glassmorphism-admin-bg {
+  background: 
+    radial-gradient(ellipse 65% 60% at 12% 18%, rgba(164, 224, 248, 0.52) 0%, transparent 72%),
+    radial-gradient(ellipse 60% 55% at 85% 20%, rgba(128, 212, 244, 0.48) 0%, transparent 72%),
+    radial-gradient(ellipse 70% 60% at 48% 45%, rgba(242, 250, 255, 0.62) 0%, transparent 72%),
+    radial-gradient(ellipse 60% 55% at 18% 82%, rgba(148, 214, 246, 0.45) 0%, transparent 72%),
+    radial-gradient(ellipse 65% 60% at 82% 85%, rgba(168, 228, 246, 0.48) 0%, transparent 72%),
+    linear-gradient(135deg, #DCF1FA 0%, #CEEBF7 45%, #D6EFF9 75%, #C7E6F5 100%) !important;
+  background-attachment: fixed !important;
+  color: #102536 !important;
+  min-height: 100vh;
+}
+
+/* Soften oversized white decorative blur blobs so aurora shows evenly behind top-left sidebar/cards */
+.super-admin-glass-root .pointer-events-none > .bg-white\/70,
+.glassmorphism-admin-root .pointer-events-none > .bg-white\/70 {
+  opacity: 0.12 !important;
+}
+
+/* 3. Automatic Surface Mapping for Admin Dark & Opaque-White Classes */
+.glassmorphism-admin-root main > div,
+.glassmorphism-admin-root main > div.bg-\[\#111318\],
+.glassmorphism-admin-root main > div.min-h-full,
+.glassmorphism-admin-root main > div.bg-slate-900 {
+  background: transparent !important;
+  color: #102536 !important;
+}
+
+/* Cards & containers mapped to genuinely translucent frosted glass surfaces */
+.glassmorphism-admin-root .bg-\[\#1C1F26\],
+.glassmorphism-admin-root .bg-\[\#16181D\],
+.glassmorphism-admin-root .bg-\[\#1A1D24\],
+.glassmorphism-admin-root .bg-\[\#15181E\],
+.glassmorphism-admin-root .bg-\[\#14161C\],
+.super-admin-glass-root .bg-\[\#1C1F26\],
+.super-admin-glass-root .bg-\[\#16181D\],
+.super-admin-glass-root .bg-\[\#14161C\] {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.14) 100%) !important;
+  backdrop-filter: blur(22px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow: 0 8px 28px rgba(24, 98, 148, 0.08), inset 0 1px 1.5px rgba(255, 255, 255, 0.85), inset 0 -1px 1px rgba(255, 255, 255, 0.22) !important;
+}
+
+/* Convert opaque bg-white/80..90 & pale solid surfaces on main pages into real translucent glass */
+.glassmorphism-admin-root main .bg-white\/80:not(input):not(select):not(textarea):not(button):not([role="dialog"] *),
+.glassmorphism-admin-root main .bg-white\/90:not(input):not(select):not(textarea):not(button):not([role="dialog"] *),
+.glassmorphism-admin-root main .bg-white\/75:not(input):not(select):not(textarea):not(button):not([role="dialog"] *),
+.super-admin-glass-root main .bg-white\/80:not(input):not(select):not(textarea):not(button):not([role="dialog"] *),
+.super-admin-glass-root main .bg-white\/90:not(input):not(select):not(textarea):not(button):not([role="dialog"] *),
+.super-admin-glass-root main .bg-white\/75:not(input):not(select):not(textarea):not(button):not([role="dialog"] *) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.16) 100%) !important;
+  backdrop-filter: blur(20px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(145%) !important;
+  border-color: rgba(255, 255, 255, 0.78) !important;
+  box-shadow: 0 6px 22px rgba(24, 98, 148, 0.07), inset 0 1px 1.5px rgba(255, 255, 255, 0.80) !important;
+}
+
+.glassmorphism-admin-root main .bg-\[\#F0F7FF\]\/90:not([role="dialog"] *),
+.glassmorphism-admin-root main .bg-\[\#EEF7FE\]\/90:not([role="dialog"] *),
+.glassmorphism-admin-root main .bg-\[\#EEF7FE\]\/80:not([role="dialog"] *),
+.glassmorphism-admin-root main .bg-\[\#EEF7FE\]\/60:not([role="dialog"] *),
+.super-admin-glass-root main .bg-\[\#F0F7FF\]\/90:not([role="dialog"] *),
+.super-admin-glass-root main .bg-\[\#EEF7FE\]\/90:not([role="dialog"] *),
+.super-admin-glass-root main .bg-\[\#EEF7FE\]\/80:not([role="dialog"] *),
+.super-admin-glass-root main .bg-\[\#EEF7FE\]\/60:not([role="dialog"] *) {
+  background: rgba(240, 249, 255, 0.38) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+}
+
+.glassmorphism-admin-root .bg-\[\#111318\]:not(aside):not(.glass-sidebar):not(input):not(select):not(textarea):not(button[aria-haspopup="listbox"]):not(button[aria-haspopup="dialog"]),
+.super-admin-glass-root .bg-\[\#111318\]:not(aside):not(.glass-sidebar):not(input):not(select):not(textarea):not(button[aria-haspopup="listbox"]):not(button[aria-haspopup="dialog"]) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.08) 100%) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.68) !important;
+  box-shadow: 0 4px 16px rgba(24, 98, 148, 0.05), inset 0 1px 1px rgba(255, 255, 255, 0.70) !important;
+}
+
+.glassmorphism-admin-root .bg-\[\#2A303C\] {
+  background: rgba(0, 133, 245, 0.10) !important;
+  color: #0085F5 !important;
+  border-color: rgba(0, 133, 245, 0.25) !important;
+}
+
+.glassmorphism-admin-root .hover\:border-\[\#4B5563\]:hover {
+  border-color: rgba(0, 133, 245, 0.40) !important;
+}
+
+/* Border overrides */
+.glassmorphism-admin-root .border-\[\#2D333B\]:not(input):not(select):not(textarea):not(button[aria-haspopup="listbox"]):not(button[aria-haspopup="dialog"]),
+.glassmorphism-admin-root .border-\[\#2D333B\]\/50:not(input):not(select):not(textarea),
+.glassmorphism-admin-root .border-\[\#1E232B\]:not(input):not(select):not(textarea),
+.glassmorphism-admin-root .border-slate-800:not(input):not(select):not(textarea),
+.glassmorphism-admin-root .border-slate-800\/50:not(input):not(select):not(textarea),
+.glassmorphism-admin-root .border-slate-700:not(input):not(select):not(textarea) {
+  border-color: rgba(255, 255, 255, 0.88) !important;
+}
+
+/* Text color overrides */
+.glassmorphism-admin-root h1,
+.glassmorphism-admin-root h2,
+.glassmorphism-admin-root h3,
+.glassmorphism-admin-root h4,
+.glassmorphism-admin-root .text-white:not(button):not(a):not([class*="bg-"]):not([class*="from-"]):not(.bg-purple-600 *):not(.bg-blue-600 *):not(.bg-emerald-600 *):not(.bg-rose-600 *):not(.bg-indigo-600 *):not(.bg-sky-500 *),
+.super-admin-glass-root h1,
+.super-admin-glass-root h2,
+.super-admin-glass-root h3,
+.super-admin-glass-root h4 {
+  color: #102536 !important;
+}
+
+.glassmorphism-admin-root .text-slate-200:not(a.active):not([aria-current="page"]),
+.glassmorphism-admin-root .text-gray-200:not(a.active):not([aria-current="page"]),
+.glassmorphism-admin-root .text-gray-300:not(a.active):not([aria-current="page"]) {
+  color: #182B36 !important;
+}
+
+.glassmorphism-admin-root p:not(.bg-purple-600 *):not(.bg-blue-600 *):not(.bg-emerald-600 *):not(.bg-rose-600 *):not([class*="bg-gradient-"] *),
+.glassmorphism-admin-root .text-slate-300:not(a.active):not([aria-current="page"]),
+.glassmorphism-admin-root .text-slate-400:not(a.active):not([aria-current="page"]),
+.super-admin-glass-root p:not(.bg-purple-600 *):not(.bg-blue-600 *):not(.bg-emerald-600 *):not(.bg-rose-600 *):not([class*="bg-gradient-"] *),
+.super-admin-glass-root .text-slate-300:not(a.active):not([aria-current="page"]),
+.super-admin-glass-root .text-slate-400:not(a.active):not([aria-current="page"]) {
+  color: #486581 !important;
+}
+
+.glassmorphism-admin-root .text-purple-400,
+.glassmorphism-admin-root .text-purple-300,
+.glassmorphism-admin-root .text-indigo-300 {
+  color: #0072D6 !important;
+}
+
+.glassmorphism-admin-root .bg-purple-600,
+.glassmorphism-admin-root .bg-purple-600 *,
+.glassmorphism-admin-root .bg-blue-600,
+.glassmorphism-admin-root .bg-blue-600 *,
+.glassmorphism-admin-root .bg-emerald-600,
+.glassmorphism-admin-root .bg-emerald-600 *,
+.glassmorphism-admin-root .bg-rose-600,
+.glassmorphism-admin-root .bg-rose-600 *,
+.glassmorphism-admin-root .bg-indigo-600,
+.glassmorphism-admin-root .bg-indigo-600 *,
+.glassmorphism-admin-root .bg-\[\#25D366\],
+.glassmorphism-admin-root .bg-\[\#25D366\] *,
+.glassmorphism-admin-root .bg-sky-500,
+.glassmorphism-admin-root .bg-sky-500 *,
+.super-admin-glass-root .bg-purple-600,
+.super-admin-glass-root .bg-purple-600 * {
+  color: #FFFFFF !important;
+}
+
+.glassmorphism-admin-root .bg-purple-600.rounded-tr-sm {
+  background: linear-gradient(135deg, #0085F5 0%, #0072D6 100%) !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+  box-shadow: 0 4px 14px rgba(0, 133, 245, 0.25) !important;
+  color: #FFFFFF !important;
+}
+
+.glassmorphism-admin-root .text-slate-500,
+.super-admin-glass-root .text-slate-500 {
+  color: #486581 !important;
+}
+
+/* 4. Frosted Glass Topbar & Sidebar */
+.glassmorphism-admin-root aside.glass-sidebar,
+.super-admin-glass-root aside.glass-sidebar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.14) 100%) !important;
+  backdrop-filter: blur(26px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(150%) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.72) !important;
+  box-shadow: 4px 0 24px rgba(24, 98, 148, 0.05), inset -1px 0 1px rgba(255, 255, 255, 0.60) !important;
+  color: #102536 !important;
+}
+
+.glassmorphism-admin-root header.glass-topbar,
+.glassmorphism-admin-root div.glass-topbar,
+.super-admin-glass-root header.glass-topbar,
+.super-admin-glass-root div.glass-topbar {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.16)) !important;
+  backdrop-filter: blur(24px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.72) !important;
+  box-shadow: 0 4px 20px rgba(24, 98, 148, 0.05), inset 0 1px 1px rgba(255, 255, 255, 0.72) !important;
+  color: #102536 !important;
+}
+
+/* Soften Topbar controls & search pill to match frosted glass topbar */
+.glassmorphism-admin-root .glass-topbar .bg-white\/80,
+.glassmorphism-admin-root .glass-topbar .bg-white\/85,
+.glassmorphism-admin-root .glass-topbar .bg-white\/60,
+.super-admin-glass-root .glass-topbar .bg-white\/80,
+.super-admin-glass-root .glass-topbar .bg-white\/85,
+.super-admin-glass-root .glass-topbar .bg-white\/60 {
+  background: rgba(255, 255, 255, 0.38) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+  border-color: rgba(255, 255, 255, 0.75) !important;
+}
+
+/* Sidebar Nav Links */
+.glassmorphism-admin-root aside.glass-sidebar a,
+.glassmorphism-admin-root aside.glass-sidebar a span,
+.glassmorphism-admin-root aside.glass-sidebar a svg,
+.super-admin-glass-root aside.glass-sidebar a,
+.super-admin-glass-root aside.glass-sidebar a span,
+.super-admin-glass-root aside.glass-sidebar a svg {
+  color: #334E68 !important;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.glassmorphism-admin-root aside.glass-sidebar a:hover,
+.glassmorphism-admin-root aside.glass-sidebar a:hover span,
+.glassmorphism-admin-root aside.glass-sidebar a:hover svg,
+.super-admin-glass-root aside.glass-sidebar a:hover,
+.super-admin-glass-root aside.glass-sidebar a:hover span,
+.super-admin-glass-root aside.glass-sidebar a:hover svg {
+  color: #102536 !important;
+}
+
+.glassmorphism-admin-root aside.glass-sidebar a:hover,
+.super-admin-glass-root aside.glass-sidebar a:hover {
+  background: rgba(255, 255, 255, 0.42) !important;
+}
+
+.glassmorphism-admin-root aside.glass-sidebar a.active,
+.glassmorphism-admin-root aside.glass-sidebar a[aria-current="page"],
+.super-admin-glass-root aside.glass-sidebar a.active,
+.super-admin-glass-root aside.glass-sidebar a[aria-current="page"] {
+  background: linear-gradient(135deg, rgba(0, 133, 245, 0.88) 0%, rgba(0, 114, 214, 0.92) 100%) !important;
+  backdrop-filter: blur(12px) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.40) !important;
+  font-weight: 700 !important;
+  box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.45), 0 4px 14px rgba(0, 133, 245, 0.28) !important;
+}
+
+.glassmorphism-admin-root aside.glass-sidebar a.active *,
+.glassmorphism-admin-root aside.glass-sidebar a[aria-current="page"] *,
+.super-admin-glass-root aside.glass-sidebar a.active *,
+.super-admin-glass-root aside.glass-sidebar a[aria-current="page"] * {
+  color: #ffffff !important;
+}
+
+/* 5. Buttons & Actions */
+.glassmorphism-admin-root .glass-btn-primary,
+.glassmorphism-admin-root .glass-button-primary,
+.super-admin-glass-root .glass-btn-primary,
+.super-admin-glass-root .glass-button-primary,
+.glass-btn-primary,
+.glass-button-primary,
+.glassmorphism-admin-root .bg-\[\#8B5CF6\],
+.glassmorphism-admin-root button.bg-\[\#8B5CF6\],
+.glassmorphism-admin-root a.bg-\[\#8B5CF6\],
+.glassmorphism-admin-root .btn-primary {
+  background: linear-gradient(135deg, #0085F5 0%, #0072D6 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.45), 0 6px 20px rgba(0, 133, 245, 0.30) !important;
+  transition: all 0.25s ease !important;
+  font-weight: 700 !important;
+}
+
+.glassmorphism-admin-root .glass-btn-primary:hover,
+.glassmorphism-admin-root .glass-button-primary:hover,
+.super-admin-glass-root .glass-btn-primary:hover,
+.super-admin-glass-root .glass-button-primary:hover,
+.glass-btn-primary:hover,
+.glass-button-primary:hover,
+.glassmorphism-admin-root .bg-\[\#8B5CF6\]:hover,
+.glassmorphism-admin-root button.bg-\[\#8B5CF6\]:hover,
+.glassmorphism-admin-root a.bg-\[\#8B5CF6\]:hover,
+.glassmorphism-admin-root .btn-primary:hover {
+  background: linear-gradient(135deg, #0072D6 0%, #005BB5 100%) !important;
+  box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.55), 0 8px 25px rgba(0, 133, 245, 0.40) !important;
+  transform: translateY(-1px) !important;
+}
+
+.glassmorphism-admin-root .glass-btn-secondary,
+.super-admin-glass-root .glass-btn-secondary,
+.glass-btn-secondary,
+.glassmorphism-admin-root button.bg-\[\#1C1F26\],
+.glassmorphism-admin-root a.bg-\[\#1C1F26\],
+.glassmorphism-admin-root button.bg-\[\#16181D\],
+.glassmorphism-admin-root button.bg-\[\#2D333B\]:not([role="switch"]):not([aria-checked]) {
+  background: rgba(255, 255, 255, 0.45) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  color: #102536 !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.90), 0 4px 16px rgba(0, 115, 210, 0.06) !important;
+  transition: all 0.25s ease !important;
+  font-weight: 600 !important;
+}
+
+.glassmorphism-admin-root .glass-btn-secondary:hover,
+.super-admin-glass-root .glass-btn-secondary:hover,
+.glass-btn-secondary:hover,
+.glassmorphism-admin-root button.bg-\[\#1C1F26\]:hover,
+.glassmorphism-admin-root a.bg-\[\#1C1F26\]:hover,
+.glassmorphism-admin-root button.bg-\[\#16181D\]:hover,
+.glassmorphism-admin-root button.bg-\[\#2D333B\]:hover:not([role="switch"]):not([aria-checked]) {
+  background: rgba(255, 255, 255, 0.65) !important;
+  border-color: #ffffff !important;
+  box-shadow: inset 0 1px 1.5px 0 #ffffff, 0 8px 24px rgba(0, 115, 210, 0.10) !important;
+  transform: translateY(-1px) !important;
+}
+
+.glassmorphism-admin-root .text-\[\#8B5CF6\] {
+  color: #0085F5 !important;
+}
+
+.glassmorphism-admin-root .border-\[\#8B5CF6\] {
+  border-color: #0085F5 !important;
+}
+
+/* 6. Form Controls, Inputs, Selects */
+.glassmorphism-admin-root .glass-input,
+.super-admin-glass-root .glass-input,
+.glass-input,
+.glassmorphism-admin-root input[type="text"],
+.glassmorphism-admin-root input[type="search"],
+.glassmorphism-admin-root input[type="email"],
+.glassmorphism-admin-root input[type="password"],
+.glassmorphism-admin-root input[type="tel"],
+.glassmorphism-admin-root input[type="url"],
+.glassmorphism-admin-root input[type="number"],
+.glassmorphism-admin-root input[type="date"],
+.glassmorphism-admin-root input[type="time"],
+.glassmorphism-admin-root input[type="datetime-local"],
+.glassmorphism-admin-root select,
+.glassmorphism-admin-root textarea,
+.glassmorphism-admin-root button[aria-haspopup="listbox"],
+.glassmorphism-admin-root button[aria-haspopup="dialog"],
+.super-admin-glass-root input[type="text"],
+.super-admin-glass-root input[type="search"],
+.super-admin-glass-root input[type="email"],
+.super-admin-glass-root input[type="password"],
+.super-admin-glass-root input[type="tel"],
+.super-admin-glass-root input[type="url"],
+.super-admin-glass-root input[type="number"],
+.super-admin-glass-root input[type="date"],
+.super-admin-glass-root input[type="time"],
+.super-admin-glass-root input[type="datetime-local"],
+.super-admin-glass-root select,
+.super-admin-glass-root textarea,
+.super-admin-glass-root button[aria-haspopup="listbox"],
+.super-admin-glass-root button[aria-haspopup="dialog"] {
+  background: rgba(255, 255, 255, 0.55) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(72, 101, 129, 0.34) !important;
+  color: #102536 !important;
+  box-shadow: inset 0 1px 2px rgba(0, 115, 210, 0.04), 0 2px 8px rgba(0, 115, 210, 0.03) !important;
+  transition: all 0.2s ease !important;
+}
+
+.glassmorphism-admin-root .glass-input:hover:not(:disabled):not(:focus),
+.super-admin-glass-root .glass-input:hover:not(:disabled):not(:focus),
+.glassmorphism-admin-root input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):hover:not(:disabled):not(:focus),
+.glassmorphism-admin-root select:hover:not(:disabled):not(:focus),
+.glassmorphism-admin-root textarea:hover:not(:disabled):not(:focus),
+.glassmorphism-admin-root button[aria-haspopup="listbox"]:hover:not(:disabled):not(:focus),
+.glassmorphism-admin-root button[aria-haspopup="dialog"]:hover:not(:disabled):not(:focus),
+.super-admin-glass-root input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):hover:not(:disabled):not(:focus),
+.super-admin-glass-root select:hover:not(:disabled):not(:focus),
+.super-admin-glass-root textarea:hover:not(:disabled):not(:focus),
+.super-admin-glass-root button[aria-haspopup="listbox"]:hover:not(:disabled):not(:focus),
+.super-admin-glass-root button[aria-haspopup="dialog"]:hover:not(:disabled):not(:focus) {
+  border-color: rgba(0, 133, 245, 0.55) !important;
+}
+
+.glassmorphism-admin-root input:disabled,
+.glassmorphism-admin-root select:disabled,
+.glassmorphism-admin-root textarea:disabled,
+.super-admin-glass-root input:disabled,
+.super-admin-glass-root select:disabled,
+.super-admin-glass-root textarea:disabled {
+  border-color: rgba(148, 163, 184, 0.38) !important;
+}
+
+.glassmorphism-admin-root .glass-input:focus,
+.glassmorphism-admin-root .glass-input:focus-within,
+.super-admin-glass-root .glass-input:focus,
+.super-admin-glass-root .glass-input:focus-within,
+.glass-input:focus,
+.glass-input:focus-within,
+.glassmorphism-admin-root input:focus,
+.glassmorphism-admin-root select:focus,
+.glassmorphism-admin-root textarea:focus,
+.glassmorphism-admin-root button[aria-haspopup="listbox"]:focus,
+.glassmorphism-admin-root button[aria-haspopup="dialog"]:focus,
+.super-admin-glass-root input:focus,
+.super-admin-glass-root select:focus,
+.super-admin-glass-root textarea:focus,
+.super-admin-glass-root button[aria-haspopup="listbox"]:focus,
+.super-admin-glass-root button[aria-haspopup="dialog"]:focus {
+  background: rgba(255, 255, 255, 0.85) !important;
+  border-color: #0085F5 !important;
+  box-shadow: 0 0 0 3px rgba(0, 133, 245, 0.18) !important;
+  outline: none !important;
+}
+
+.glassmorphism-admin-root input.border-rose-500,
+.glassmorphism-admin-root select.border-rose-500,
+.glassmorphism-admin-root textarea.border-rose-500,
+.glassmorphism-admin-root input.border-red-500,
+.glassmorphism-admin-root select.border-red-500,
+.glassmorphism-admin-root textarea.border-red-500,
+.glassmorphism-admin-root [aria-invalid="true"],
+.super-admin-glass-root input.border-rose-500,
+.super-admin-glass-root select.border-rose-500,
+.super-admin-glass-root textarea.border-rose-500,
+.super-admin-glass-root input.border-red-500,
+.super-admin-glass-root select.border-red-500,
+.super-admin-glass-root textarea.border-red-500,
+.super-admin-glass-root [aria-invalid="true"] {
+  border-color: #f43f5e !important;
+}
+
+.glassmorphism-admin-root input::placeholder,
+.glassmorphism-admin-root textarea::placeholder,
+.super-admin-glass-root input::placeholder,
+.super-admin-glass-root textarea::placeholder {
+  color: #8FA7B5 !important;
+}
+
+/* 7. Pills & Badges */
+.glassmorphism-admin-root .glass-pill,
+.super-admin-glass-root .glass-pill,
+.glass-pill {
+  background: rgba(255, 255, 255, 0.40) !important;
+  backdrop-filter: blur(16px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.90), 0 4px 12px rgba(0, 115, 210, 0.06) !important;
+  color: #102536 !important;
+}
+
+.glassmorphism-admin-root .bg-emerald-500\/10,
+.glassmorphism-admin-root .bg-emerald-500\/15 {
+  background: rgba(16, 185, 129, 0.12) !important;
+  color: #047857 !important;
+  border-color: rgba(16, 185, 129, 0.30) !important;
+}
+
+.glassmorphism-admin-root .text-emerald-400 {
+  color: #047857 !important;
+}
+
+.glassmorphism-admin-root .bg-amber-500\/10,
+.glassmorphism-admin-root .bg-amber-500\/15 {
+  background: rgba(245, 158, 11, 0.12) !important;
+  color: #b45309 !important;
+  border-color: rgba(245, 158, 11, 0.30) !important;
+}
+
+.glassmorphism-admin-root .rounded-full.bg-amber-500\/10,
+.glassmorphism-admin-root .rounded-full.bg-amber-500\/15 {
+  white-space: nowrap !important;
+}
+
+.glassmorphism-admin-root .text-amber-400,
+.glassmorphism-admin-root .text-amber-300 {
+  color: #b45309 !important;
+}
+
+.glassmorphism-admin-root .bg-rose-500\/10,
+.glassmorphism-admin-root .bg-rose-500\/15 {
+  background: rgba(239, 68, 68, 0.12) !important;
+  color: #b91c1c !important;
+  border-color: rgba(239, 68, 68, 0.30) !important;
+}
+
+.glassmorphism-admin-root .text-rose-400 {
+  color: #b91c1c !important;
+}
+
+.glassmorphism-admin-root .bg-blue-500\/10,
+.glassmorphism-admin-root .bg-blue-500\/15,
+.glassmorphism-admin-root .bg-indigo-500\/10 {
+  background: rgba(0, 133, 245, 0.12) !important;
+  color: #0072D6 !important;
+  border-color: rgba(0, 133, 245, 0.30) !important;
+}
+
+.glassmorphism-admin-root .text-blue-400,
+.glassmorphism-admin-root .text-indigo-400 {
+  color: #0072D6 !important;
+}
+
+/* 8. Tables & Ledgers */
+.glassmorphism-admin-root thead,
+.glassmorphism-admin-root thead.bg-\[\#111318\],
+.glassmorphism-admin-root thead.bg-\[\#16181D\],
+.super-admin-glass-root thead {
+  background: rgba(241, 249, 252, 0.55) !important;
+  backdrop-filter: blur(14px) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.85) !important;
+}
+
+.glassmorphism-admin-root thead th,
+.super-admin-glass-root thead th {
+  color: #486581 !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  border-color: rgba(165, 221, 244, 0.45) !important;
+}
+
+.glassmorphism-admin-root tbody tr,
+.super-admin-glass-root tbody tr {
+  border-bottom: 1px solid rgba(165, 221, 244, 0.35) !important;
+  transition: background-color 0.15s ease !important;
+}
+
+.glassmorphism-admin-root tbody tr:hover,
+.super-admin-glass-root tbody tr:hover {
+  background: rgba(255, 255, 255, 0.40) !important;
+}
+
+.glassmorphism-admin-root tbody td,
+.super-admin-glass-root tbody td {
+  color: #102536 !important;
+}
+
+/* 9. Modals, Drawers & Dialogs */
+.glassmorphism-admin-root .fixed.inset-0.bg-black\/60,
+.glassmorphism-admin-root .fixed.inset-0.bg-black\/70,
+.glassmorphism-admin-root .fixed.inset-0.bg-black\/75,
+.glassmorphism-admin-root .fixed.inset-0.bg-black\/50 {
+  background: rgba(15, 30, 45, 0.35) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+
+.glassmorphism-admin-root .fixed.inset-0 [role="dialog"],
+.glassmorphism-admin-root .fixed.inset-0 > div:not([role="presentation"]):not(.fixed) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(240, 249, 255, 0.64) 100%) !important;
+  backdrop-filter: blur(26px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(155%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.88) !important;
+  box-shadow: inset 0 1px 2px 0 rgba(255, 255, 255, 0.92), 0 24px 60px rgba(24, 98, 148, 0.16) !important;
+  color: #182B36 !important;
+}
+
+.glassmorphism-admin-root [role="dialog"] .bg-\[\#111318\]:not(input):not(select):not(textarea):not(button[aria-haspopup="listbox"]):not(button[aria-haspopup="dialog"]) {
+  background: rgba(240, 248, 255, 0.60) !important;
+  border-color: rgba(200, 230, 248, 0.70) !important;
+}
+
+.glassmorphism-admin-root [role="dialog"] .bg-\[\#1C1F26\]:not(input):not(select):not(textarea):not(button[aria-haspopup="listbox"]):not(button[aria-haspopup="dialog"]) {
+  background: rgba(255, 255, 255, 0.85) !important;
+  border-color: rgba(255, 255, 255, 0.95) !important;
+  box-shadow: 0 4px 16px rgba(35, 115, 185, 0.05) !important;
+}
+
+.glassmorphism-admin-root [role="dialog"] .bg-\[\#16181D\]:not(input):not(select):not(textarea):not(button[aria-haspopup="listbox"]):not(button[aria-haspopup="dialog"]) {
+  background: rgba(245, 251, 255, 0.90) !important;
+  border-color: rgba(200, 230, 248, 0.60) !important;
+}
+
+.glassmorphism-admin-root [role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),
+.glassmorphism-admin-root [role="dialog"] select,
+.glassmorphism-admin-root [role="dialog"] textarea,
+.glassmorphism-admin-root [role="dialog"] button[aria-haspopup="listbox"],
+.glassmorphism-admin-root [role="dialog"] button[aria-haspopup="dialog"],
+.super-admin-glass-root [role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),
+.super-admin-glass-root [role="dialog"] select,
+.super-admin-glass-root [role="dialog"] textarea,
+.super-admin-glass-root [role="dialog"] button[aria-haspopup="listbox"],
+.super-admin-glass-root [role="dialog"] button[aria-haspopup="dialog"] {
+  background: #ffffff !important;
+  border: 1px solid rgba(72, 101, 129, 0.36) !important;
+  color: #182B36 !important;
+}
+
+.glassmorphism-admin-root [role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):focus,
+.glassmorphism-admin-root [role="dialog"] select:focus,
+.glassmorphism-admin-root [role="dialog"] textarea:focus,
+.glassmorphism-admin-root [role="dialog"] button[aria-haspopup="listbox"]:focus,
+.glassmorphism-admin-root [role="dialog"] button[aria-haspopup="dialog"]:focus,
+.super-admin-glass-root [role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):focus,
+.super-admin-glass-root [role="dialog"] select:focus,
+.super-admin-glass-root [role="dialog"] textarea:focus,
+.super-admin-glass-root [role="dialog"] button[aria-haspopup="listbox"]:focus,
+.super-admin-glass-root [role="dialog"] button[aria-haspopup="dialog"]:focus {
+  border-color: #0085F5 !important;
+}
+
+.glassmorphism-admin-root [role="dialog"] input.border-rose-500,
+.glassmorphism-admin-root [role="dialog"] select.border-rose-500,
+.glassmorphism-admin-root [role="dialog"] textarea.border-rose-500,
+.super-admin-glass-root [role="dialog"] input.border-rose-500,
+.super-admin-glass-root [role="dialog"] select.border-rose-500,
+.super-admin-glass-root [role="dialog"] textarea.border-rose-500 {
+  border-color: #f43f5e !important;
+}
+
+.glassmorphism-admin-root select option {
+  background: #ffffff !important;
+  color: #182B36 !important;
+}
+
+.glassmorphism-admin-root [role="dialog"] button.hover\:bg-\[\#2D333B\]:hover {
+  background: rgba(0, 133, 245, 0.10) !important;
+  color: #0085F5 !important;
+}
+
+.glassmorphism-admin-root [role="dialog"] button.text-slate-300 {
+  color: #486581 !important;
+}
+
+.glassmorphism-admin-root [role="dialog"] button.text-slate-300:hover {
+  background: rgba(0, 133, 245, 0.08) !important;
+  color: #182B36 !important;
+}
+
+/* Row avatar boxes and helper icons */
+.glassmorphism-admin-root td .bg-\[\#111318\],
+.glassmorphism-admin-root .flex.items-center .bg-\[\#111318\] {
+  background: rgba(240, 248, 255, 0.80) !important;
+  border-color: rgba(200, 230, 248, 0.60) !important;
+}
+
+/* 10. Recharts & Charts */
+.glassmorphism-admin-root .recharts-cartesian-grid-line {
+  stroke: rgba(200, 230, 248, 0.65) !important;
+}
+
+.glassmorphism-admin-root .recharts-text {
+  fill: #627D98 !important;
+}
+
+.glassmorphism-admin-root .recharts-default-tooltip {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 10px 30px rgba(35, 115, 185, 0.12) !important;
+  color: #182B36 !important;
+}
+
+/* 11. Profile Dropdown, Popovers & Floating Glass Dialogs (Opaque surface to prevent underlying UI mixup) */
+.glassmorphism-admin-root .glass-modal-dialog,
+.glassmorphism-admin-root .glass-dropdown,
+.glassmorphism-admin-root .glass-profile-dropdown,
+.super-admin-glass-root .glass-modal-dialog,
+.super-admin-glass-root .glass-dropdown,
+.super-admin-glass-root .glass-profile-dropdown,
+.glass-profile-dropdown {
+  background: linear-gradient(180deg, #FFFFFF 0%, #EDF5FD 100%) !important;
+  backdrop-filter: blur(24px) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+  border: 1px solid rgba(186, 218, 248, 0.90) !important;
+  box-shadow: 0 20px 50px -10px rgba(15, 42, 74, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.95) inset !important;
+  color: #182B36 !important;
+}
+
+.glassmorphism-admin-root .glass-profile-dropdown a:hover,
+.glassmorphism-admin-root .glass-modal-dialog a:hover,
+.super-admin-glass-root .glass-profile-dropdown a:hover,
+.super-admin-glass-root .glass-modal-dialog a:hover,
+.glass-profile-dropdown a:hover {
+  background: rgba(0, 133, 245, 0.08) !important;
+  color: #0085F5 !important;
+}
+
