@@ -103,7 +103,7 @@ const CampaignsPage = () => {
                     <button
                         type="button"
                         onClick={() => openWizard()}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-xs font-bold text-white transition-all shadow-lg shadow-[#8B5CF6]/20 active:scale-95"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-xs font-bold text-white transition-all shadow-lg shadow-[#8B5CF6]/20 active:scale-95 whitespace-nowrap shrink-0"
                     >
                         <Plus className="w-4 h-4 stroke-[2.5]" />
                         Create Campaign
@@ -112,7 +112,7 @@ const CampaignsPage = () => {
             </div>
 
             {/* Dynamic Telemetry Metric Cards (8 Dynamic Metrics) */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 xl:grid-cols-8 gap-3">
                 {/* 1. Total Campaigns */}
                 <div className="p-3.5 bg-[#16181D] rounded-xl border border-[#2D333B]">
                     <span className="text-[10px] text-slate-400 uppercase font-semibold">Total Campaigns</span>

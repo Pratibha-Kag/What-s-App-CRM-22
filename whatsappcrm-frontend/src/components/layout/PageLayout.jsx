@@ -25,8 +25,8 @@ const PageLayout = () => {
 
             <div
                 className={cn(
-                    "flex-1 flex flex-col min-w-0 w-full transition-all duration-300",
-                    sidebarCollapsed ? "lg:ml-20" : "lg:ml-72"
+                    "flex-1 flex flex-col min-w-0 w-full lg:w-auto transition-all duration-300",
+                    sidebarCollapsed ? "lg:ml-20" : "lg:ml-60 xl:ml-64 2xl:ml-72"
                 )}
             >
                 <Topbar />

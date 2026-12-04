@@ -190,7 +190,7 @@ const Sidebar = () => {
                         ? `glass-sidebar text-[#182B36] ${isAgentRole ? 'max-lg:!bg-[#EFF8FF]/95 max-lg:backdrop-blur-xl' : ''}`
                         : 'bg-[#111318] border-r border-slate-800 shadow-2xl text-white'
                 } ${
-                    sidebarCollapsed ? 'lg:w-20' : 'lg:w-72'
+                    sidebarCollapsed ? 'lg:w-20' : 'lg:w-60 xl:w-64 2xl:w-72'
                 } ${
                     mobileMenuOpen
                         ? 'translate-x-0 pointer-events-auto'

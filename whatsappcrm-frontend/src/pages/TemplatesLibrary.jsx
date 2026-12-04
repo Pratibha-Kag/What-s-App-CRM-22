@@ -219,7 +219,7 @@ const TemplatesLibrary = () => {
                 </div>
 
                 {/* 2. DYNAMIC METRIC CARDS */}
-                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
+                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3.5">
                     {/* Total Templates */}
                     <div className="bg-[#1C1F26] border border-[#2D333B] p-3.5 sm:p-4 rounded-2xl flex items-center justify-between gap-2 min-h-[78px] sm:min-h-0 h-full min-w-0">
                         <div className="min-w-0 flex-1">

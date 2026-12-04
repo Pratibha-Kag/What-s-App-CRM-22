@@ -159,7 +159,7 @@ const SalesAgent = () => {
             )}
 
             {/* Dynamic Dashboard KPI Metrics Bar */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 auto-rows-fr gap-2.5 sm:gap-3 items-stretch">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5 auto-rows-fr gap-2.5 sm:gap-3 items-stretch">
                 <div className="h-full flex flex-col justify-between p-3 sm:p-3.5 bg-[#16181D] rounded-xl border border-[#2D333B] min-w-0">
                     <span className="text-[10px] text-slate-400 uppercase font-semibold">Agent Status</span>
                     <div className="flex items-center gap-1.5 my-1">
@@ -362,7 +362,7 @@ const SalesAgent = () => {
                             <span className="text-[11px] text-slate-400">Click card to switch active reasoning model</span>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
                             
                             {/* Provider Card 1: ChatGPT */}
                             <div 

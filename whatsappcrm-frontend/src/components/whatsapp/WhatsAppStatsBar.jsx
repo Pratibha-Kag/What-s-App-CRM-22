@@ -148,10 +148,11 @@ const WhatsAppStatsBar = () => {
                         </button>
                     </div>
                 ) : (
-                    <div className="px-4 py-2">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="px-4 py-2 lg:py-1.5">
+                        <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 lg:gap-2">
+                            <div className="contents lg:flex lg:flex-1 lg:min-w-0 lg:flex-wrap lg:items-center lg:justify-between lg:gap-2">
                             {/* Left Title & Scope Switcher */}
-                            <div className="flex items-center gap-2.5">
+                            <div className="flex items-center gap-2.5 lg:shrink-0">
                                 <div className="flex items-center gap-1.5">
                                     <BarChart3 size={15} className="text-[#8B5CF6]" />
                                     <span className="text-xs font-bold text-white tracking-wide">Delivery Telemetry</span>
@@ -183,8 +184,8 @@ const WhatsAppStatsBar = () => {
                             </div>
 
                             {/* Metrics Pill Grid */}
-                            <div className="flex flex-wrap items-center gap-2">
-                                <div className="flex items-center gap-1.5 bg-[#1C1F26] border border-[#2D333B] px-2.5 py-1 rounded-lg">
+                            <div className="flex flex-wrap items-center gap-2 lg:gap-1.5 xl:gap-2 lg:min-w-0">
+                                <div className="flex items-center gap-1.5 bg-[#1C1F26] border border-[#2D333B] px-2.5 lg:px-2 xl:px-2.5 py-1 lg:py-0.5 xl:py-1 rounded-lg">
                                     <MessageSquare size={13} className="text-slate-400" />
                                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total</span>
                                     <span className="text-xs font-black text-white ml-0.5">{stats.total}</span>
@@ -242,11 +243,12 @@ const WhatsAppStatsBar = () => {
                                     <span className="text-xs font-black ml-0.5">{stats.failed}</span>
                                 </div>
                             </div>
+                            </div>
 
                             {/* Right: Collapse toggle */}
                             <button
                                 onClick={() => setIsStatsOpen(false)}
-                                className="text-slate-400 hover:text-white p-1 rounded-md hover:bg-[#1C1F26] transition-colors"
+                                className="text-slate-400 hover:text-white p-1 rounded-md hover:bg-[#1C1F26] transition-colors lg:shrink-0"
                                 title="Collapse metrics bar"
                             >
                                 <ChevronUp size={14} />

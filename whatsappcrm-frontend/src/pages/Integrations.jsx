@@ -45,12 +45,12 @@ const Integrations = () => {
                 <p className="text-[13px] text-slate-400">Connect and manage your messaging channels across WhatsApp, Telegram, Facebook &amp; Instagram.</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6">
                 
                 {/* WhatsApp Card */}
-                <div className="bg-[#1C1F26] rounded-2xl p-6 border border-[#2D333B] text-white flex flex-col h-full shadow-sm">
-                    <div className="flex items-start justify-between gap-3 mb-4">
-                        <div className="flex items-start gap-4">
+                <div className="bg-[#1C1F26] rounded-2xl p-6 border border-[#2D333B] text-white flex flex-col h-full shadow-sm min-w-0 overflow-hidden">
+                    <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
+                        <div className="flex items-start gap-3 min-w-0">
                             <div className="bg-white/90 border border-slate-200/80 shadow-sm p-2 rounded-2xl shrink-0">
                                 <div className="bg-[#25D366] w-11 h-11 rounded-full flex items-center justify-center">
                                     <svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" className="text-white">
@@ -62,7 +62,7 @@ const Integrations = () => {
                             <h3 className="font-bold text-lg leading-tight w-24 mt-1">WhatsApp Business</h3>
                         </div>
                         {waConnected && (
-                            <span className="shrink-0 text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2.5 py-1 rounded-md uppercase tracking-wider h-fit mt-1">
+                            <span className="shrink-0 !text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2.5 py-1 rounded-md uppercase tracking-wider h-fit mt-1 whitespace-nowrap">
                                 Connected
                             </span>
                         )}
@@ -107,21 +107,21 @@ const Integrations = () => {
                 </div>
 
                 {/* Telegram Bot Card (F5 Requirements) */}
-                <div className="bg-[#1C1F26] rounded-2xl p-6 border border-[#2D333B] text-white flex flex-col h-full shadow-sm">
-                    <div className="flex items-start justify-between gap-3 mb-4">
-                        <div className="flex items-start gap-4">
+                <div className="bg-[#1C1F26] rounded-2xl p-6 border border-[#2D333B] text-white flex flex-col h-full shadow-sm min-w-0 overflow-hidden">
+                    <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
+                        <div className="flex items-start gap-3 min-w-0">
                             <div className="bg-white/90 border border-slate-200/80 shadow-sm p-2 rounded-2xl shrink-0">
                                 <div className="bg-[#229ED9] w-11 h-11 rounded-xl flex items-center justify-center">
                                     <Send size={24} className="text-white ml-0.5" />
                                 </div>
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <h3 className="font-bold text-lg leading-tight mt-1">Telegram Bot</h3>
-                                <span className="text-[11px] text-sky-400 font-mono">{tgBotUsername}</span>
+                                <span className="text-[11px] text-sky-400 font-mono truncate block">{tgBotUsername}</span>
                             </div>
                         </div>
                         {tgConnected && (
-                            <span className="shrink-0 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-md uppercase tracking-wider h-fit mt-1">
+                            <span className="shrink-0 !text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-md uppercase tracking-wider h-fit mt-1 whitespace-nowrap">
                                 Connected (Simulated)
                             </span>
                         )}

@@ -329,7 +329,7 @@ const AutomationsPage = () => {
             )}
 
             {/* Aggregated Metric Cards (6 Primary Telemetry Counters) */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3">
                 <div className="p-3 sm:p-3.5 bg-[#16181D] rounded-xl border border-[#2D333B] min-h-[68px] sm:min-h-0 flex flex-col justify-between min-w-0">
                     <span className="text-[10px] text-slate-400 uppercase font-bold sm:font-semibold truncate">Total Automations</span>
                     <p className="text-xl font-bold text-white mt-1 leading-none">{stats.totalAutomations}</p>

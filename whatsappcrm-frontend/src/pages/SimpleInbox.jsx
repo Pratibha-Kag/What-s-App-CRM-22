@@ -438,15 +438,15 @@ const SimpleInbox = () => {
             </div>
 
             {/* 3. CATEGORY TABS & FILTER BAR */}
-            <div className={`flex-col sm:flex-row sm:items-center justify-between border-b border-[#1E232B] px-3.5 sm:px-4 py-2.5 sm:pt-2 sm:pb-0 gap-2 sm:gap-2 shrink-0 bg-[#111318] w-full min-w-0 ${
+            <div className={`flex-col sm:flex-row sm:items-center justify-between border-b border-[#1E232B] px-3.5 sm:px-4 py-2.5 sm:pt-2 sm:pb-0 gap-2 sm:gap-2 lg:gap-2 shrink-0 bg-[#111318] w-full min-w-0 ${
                 mobileView === 'chat' ? 'hidden lg:flex' : 'flex'
             }`}>
-                <div className="grid grid-cols-2 sm:flex sm:flex-nowrap items-center gap-2 w-full sm:w-auto sm:overflow-x-auto sm:pb-0 touch-pan-x custom-scrollbar" style={{ WebkitOverflowScrolling: 'touch' }}>
+                <div className="grid grid-cols-2 sm:flex sm:flex-nowrap lg:flex-wrap items-center gap-2 lg:gap-1.5 xl:gap-2 w-full sm:w-auto lg:min-w-0 sm:overflow-x-auto lg:overflow-visible sm:pb-0 touch-pan-x custom-scrollbar" style={{ WebkitOverflowScrolling: 'touch' }}>
                     {categoryTabs.map(tab => (
                         <button 
                             key={tab.id}
                             onClick={() => setCategoryTab(tab.id)}
-                            className={`w-full sm:w-auto sm:shrink-0 min-h-[38px] sm:min-h-[34px] py-1.5 sm:py-2 px-2.5 sm:px-3 sm:mb-2 flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2 whitespace-nowrap transition-colors relative text-xs min-w-0 ${
+                            className={`w-full sm:w-auto sm:shrink-0 min-h-[38px] sm:min-h-[34px] py-1.5 sm:py-2 px-2.5 sm:px-3 lg:px-2 xl:px-3 sm:mb-2 flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2 lg:gap-1.5 xl:gap-2 whitespace-nowrap transition-colors relative text-xs min-w-0 ${
                                 categoryTab === tab.id 
                                     ? 'text-[#A855F7] font-bold bg-[#A855F7]/10 sm:bg-transparent border border-[#A855F7]/30 sm:border-transparent rounded-xl sm:rounded-none' 
                                     : 'max-sm:bg-white/60 border border-white/85 sm:border-[#2D333B] rounded-xl sm:rounded-lg text-slate-300 hover:bg-[#1C1F26] font-medium'
@@ -492,7 +492,7 @@ const SimpleInbox = () => {
             {/* 4. MAIN INBOX CONTENT AREA */}
             <div className="flex flex-1 min-h-0 overflow-hidden border-t border-[#1E232B] relative w-full min-w-0">
                 {/* 4A. LEFT PANEL: Conversations List */}
-                <div className={`w-full lg:w-[360px] min-h-0 h-full border-r border-[#1E232B] flex flex-col shrink-0 bg-[#111318] ${
+                <div className={`w-full lg:w-[250px] xl:w-[300px] 2xl:w-[340px] min-h-0 h-full border-r border-[#1E232B] flex flex-col shrink-0 bg-[#111318] ${
                     mobileView === 'chat' ? 'hidden lg:flex' : 'flex'
                 }`}>
                     {/* Search & Status Indicator */}
@@ -529,8 +529,8 @@ const SimpleInbox = () => {
                                         }}
                                         className={`p-3 rounded-xl cursor-pointer transition-all border ${
                                             isSelected 
-                                                ? 'bg-white border-[#0085F5]/45 shadow-sm lg:bg-[#1C1F26] lg:border-[#8B5CF6]/40' 
-                                                : 'bg-white/65 border-white/85 hover:bg-white lg:bg-transparent lg:border-transparent lg:hover:bg-[#1C1F26]/50 lg:hover:border-slate-800/50'
+                                                ? 'bg-white border-[#0085F5]/45 shadow-sm lg:bg-white/95 lg:border-[#0085F5]/50 lg:shadow-sm' 
+                                                : 'bg-white/65 border-white/85 hover:bg-white lg:bg-white/45 lg:border-white/75 lg:hover:bg-white/90 lg:hover:border-[#0085F5]/35'
                                         }`}
                                     >
                                         <div className="flex items-start gap-3">
@@ -551,7 +551,7 @@ const SimpleInbox = () => {
                                             {/* Conversation Details */}
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex justify-between items-center gap-2 mb-0.5">
-                                                    <h3 className={`text-[13px] sm:text-sm font-bold truncate ${isSelected ? 'text-[#182B36] lg:text-white' : 'text-[#182B36] lg:text-slate-200'}`}>
+                                                    <h3 className="text-[13px] sm:text-sm font-bold truncate text-[#182B36]">
                                                         {conv.lead_name || 'Contact'}
                                                     </h3>
                                                     <span className="text-[11px] text-[#486581] lg:text-slate-400 font-semibold lg:font-medium shrink-0">
@@ -604,8 +604,8 @@ const SimpleInbox = () => {
                     {selectedConv ? (
                         <>
                             {/* Chat Header */}
-                            <div className="sm:min-h-[72px] py-2 bg-[#1C1F26] border-b border-[#1E232B] px-2.5 sm:px-4 md:px-6 flex flex-col sm:flex-row sm:flex-wrap 2xl:flex-nowrap sm:items-center justify-between gap-1.5 sm:gap-2 shrink-0 z-10 w-full min-w-0">
-                                <div className="flex items-center gap-2 sm:gap-3 min-w-0 sm:min-w-[200px] flex-1">
+                            <div className="sm:min-h-[68px] py-2 bg-[#1C1F26] border-b border-[#1E232B] px-2.5 sm:px-4 md:px-6 lg:px-3.5 xl:px-5 2xl:px-6 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-1.5 sm:gap-2 shrink-0 z-10 w-full min-w-0 lg:overflow-x-hidden">
+                                <div className="flex items-center gap-2 sm:gap-3 min-w-0 sm:min-w-[200px] lg:min-w-[300px] flex-1">
                                     {/* Mobile Back Button */}
                                     <button
                                         type="button"
@@ -680,7 +680,7 @@ const SimpleInbox = () => {
                                 </div>
 
                                 {/* Header Demo Action Controls */}
-                                <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 max-w-full w-full sm:w-auto pt-1 sm:pt-0 border-t border-sky-100/70 sm:border-t-0">
+                                <div className="flex items-center justify-between sm:justify-end lg:justify-start 2xl:justify-end gap-1.5 sm:gap-2 max-w-full w-full sm:w-auto lg:min-w-0 pt-1 sm:pt-0 border-t border-sky-100/70 sm:border-t-0">
                                     {!isAgent && (
                                         <select
                                             aria-label="Assign conversation to agent"
@@ -699,12 +699,12 @@ const SimpleInbox = () => {
                                             ))}
                                         </select>
                                     )}
-                                    <div className="flex items-center justify-end gap-1 sm:gap-2 ml-auto sm:ml-0 flex-nowrap xl:flex-nowrap shrink-0">
+                                    <div className="flex items-center justify-end lg:justify-start 2xl:justify-end gap-1 sm:gap-2 lg:gap-1 xl:gap-1 2xl:gap-1.5 ml-auto sm:ml-0 flex-nowrap lg:flex-wrap 2xl:flex-nowrap shrink-0 lg:shrink lg:min-w-0 lg:max-w-full">
                                     {/* Internal Notes Toggle */}
                                     <button
                                         type="button"
                                         onClick={() => setInboxViewMode(inboxViewMode === 'notes' ? 'chat' : 'notes')}
-                                        className={`w-8 h-8 sm:w-auto sm:h-auto justify-center sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 active:scale-95 shadow-sm border ${
+                                        className={`w-8 h-8 sm:w-auto sm:h-auto justify-center sm:px-3 sm:py-1.5 lg:px-2 lg:py-1 2xl:px-2.5 2xl:py-1.5 whitespace-nowrap rounded-lg sm:rounded-xl text-xs lg:!text-[11px] 2xl:!text-xs font-bold transition-all flex items-center gap-1.5 lg:gap-1 2xl:gap-1.5 active:scale-95 shadow-sm border ${
                                             inboxViewMode === 'notes'
                                                 ? 'bg-amber-400 text-slate-900 border-amber-300 font-black'
                                                 : 'bg-[#111318] border-[#2D333B] text-slate-200 hover:text-white'
@@ -723,9 +723,9 @@ const SimpleInbox = () => {
                                             toggleAiHandover(selectedConv.id, nextPaused);
                                             toast.info(nextPaused ? 'Human takeover active — AI auto-reply paused.' : 'Released back to AI Sales Agent.');
                                         }}
-                                        className={`w-8 h-8 sm:w-auto sm:h-auto justify-center sm:px-2.5 sm:py-1.5 rounded-lg sm:rounded-xl text-xs font-bold transition-all flex items-center gap-1 border ${
+                                        className={`w-8 h-8 sm:w-auto sm:h-auto justify-center sm:px-2.5 sm:py-1.5 lg:px-2 lg:py-1 2xl:px-2.5 2xl:py-1.5 whitespace-nowrap rounded-lg sm:rounded-xl text-xs lg:!text-[11px] 2xl:!text-xs font-bold transition-all flex items-center gap-1 border ${
                                             selectedConv.aiPaused
-                                                ? 'bg-indigo-500/20 border-indigo-400 text-indigo-200'
+                                                ? 'bg-indigo-500/20 border-indigo-400 text-indigo-800'
                                                 : 'bg-[#111318] border-[#2D333B] text-slate-300 hover:text-white'
                                         }`}
                                         title="Pause AI for human agent takeover or release back to AI"
@@ -749,9 +749,9 @@ const SimpleInbox = () => {
                                             });
                                             toast[nextOptOut ? 'info' : 'success'](nextOptOut ? 'Customer sent STOP. Opt-out synced to CRM.' : 'Opt-out cleared and synced to CRM.');
                                         }}
-                                        className={`w-8 h-8 sm:w-auto sm:h-auto justify-center sm:px-2.5 sm:py-1.5 rounded-lg sm:rounded-xl text-xs font-bold transition-all flex items-center gap-1 active:scale-95 shadow-sm border ${
+                                        className={`w-8 h-8 sm:w-auto sm:h-auto justify-center sm:px-2.5 sm:py-1.5 lg:px-2 lg:py-1 2xl:px-2.5 2xl:py-1.5 whitespace-nowrap rounded-lg sm:rounded-xl text-xs lg:!text-[11px] 2xl:!text-xs font-bold transition-all flex items-center gap-1 active:scale-95 shadow-sm border ${
                                             selectedConv.optedOut
-                                                ? 'bg-rose-500/20 border-rose-500 text-rose-300'
+                                                ? 'bg-rose-500/20 border-rose-500 text-rose-700'
                                                 : 'bg-[#111318] border-[#2D333B] text-slate-400 hover:text-white'
                                         }`}
                                         title="Simulate customer sending STOP opt-out keyword"
@@ -765,7 +765,7 @@ const SimpleInbox = () => {
                                             simulateCustomerReply(selectedConv.id);
                                             toast.success('Simulated customer reply received!');
                                         }}
-                                        className="w-8 h-8 sm:w-auto sm:h-auto justify-center bg-[#111318] border border-[#2D333B] hover:border-[#8B5CF6] text-xs font-bold text-slate-200 hover:text-white sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl transition-all flex items-center gap-1.5 active:scale-95 shadow-sm"
+                                        className="w-8 h-8 sm:w-auto sm:h-auto justify-center bg-[#111318] border border-[#2D333B] hover:border-[#8B5CF6] text-xs lg:!text-[11px] 2xl:!text-xs font-bold text-slate-200 hover:text-white sm:px-3 sm:py-1.5 lg:px-2 lg:py-1 2xl:px-2.5 2xl:py-1.5 whitespace-nowrap rounded-lg sm:rounded-xl transition-all flex items-center gap-1.5 lg:gap-1 2xl:gap-1.5 active:scale-95 shadow-sm"
                                         title="Simulate an incoming response from this customer"
                                     >
                                         <Bot size={14} className="text-[#8B5CF6]" />
@@ -774,7 +774,7 @@ const SimpleInbox = () => {
 
                                     <button
                                         onClick={handleSendTestFailed}
-                                        className="w-8 h-8 sm:w-auto sm:h-auto justify-center bg-[#111318] border border-[#2D333B] hover:border-rose-500/50 text-xs font-bold text-rose-300 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl transition-all flex items-center gap-1.5 active:scale-95"
+                                        className="w-8 h-8 sm:w-auto sm:h-auto justify-center bg-[#111318] border border-[#2D333B] hover:border-rose-500/50 text-xs lg:!text-[11px] 2xl:!text-xs font-bold text-rose-300 sm:px-3 sm:py-1.5 lg:px-2 lg:py-1 2xl:px-2.5 2xl:py-1.5 whitespace-nowrap rounded-lg sm:rounded-xl transition-all flex items-center gap-1.5 lg:gap-1 2xl:gap-1.5 active:scale-95"
                                         title="Trigger an outgoing failed message to test retry"
                                         aria-label="Test Failed Msg"
                                     >
@@ -805,7 +805,7 @@ const SimpleInbox = () => {
                                             });
                                             toast.success('Customer opt-out cleared.');
                                         }}
-                                        className="underline text-[11px] font-bold text-rose-200 hover:text-white shrink-0 ml-3"
+                                        className="underline text-[11px] font-bold text-rose-700 hover:text-rose-900 shrink-0 ml-3"
                                     >
                                         Clear Opt-out
                                     </button>
@@ -901,10 +901,10 @@ const SimpleInbox = () => {
                                         return (
                                             <div 
                                                 key={msg.id} 
-                                                className={`flex ${isAgent ? 'justify-end' : 'justify-start'}`}
+                                                className={`flex min-w-0 ${isAgent ? 'justify-end' : 'justify-start'}`}
                                             >
                                                 <div
-                                                    className={`max-w-[85%] sm:max-w-[70%] rounded-2xl p-3.5 relative shadow-sm transition-all ${
+                                                    className={`max-w-[85%] sm:max-w-[70%] min-w-0 rounded-2xl p-3.5 relative shadow-sm transition-all ${
                                                         isAgent 
                                                             ? 'bg-purple-600 text-white rounded-tr-sm' 
                                                             : 'max-lg:!bg-white bg-[#1C1F26] border border-[#BAE3FF] lg:border-[#2D333B] text-[#182B36] lg:text-slate-200 rounded-tl-sm'
@@ -1002,14 +1002,16 @@ const SimpleInbox = () => {
                                         className="block w-full min-h-[44px] bg-[#1C1F26] border border-[#2D333B] text-white rounded-xl py-2.5 pl-4 pr-12 focus:outline-none focus:border-[#8B5CF6] transition-colors text-sm leading-snug resize-none disabled:opacity-50 disabled:cursor-not-allowed"
                                         style={{ maxHeight: '120px' }}
                                     />
-                                    <button 
-                                        type="submit"
-                                        disabled={!newMessage.trim() || !account.connected || Boolean(selectedConv.optedOut)}
-                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-md shadow-[#8B5CF6]/20 active:scale-95"
-                                        title="Send message (Enter)"
-                                    >
-                                        <Send size={15} />
-                                    </button>
+                                    <div className="absolute inset-y-0 right-2.5 flex items-center">
+                                        <button 
+                                            type="submit"
+                                            disabled={!newMessage.trim() || !account.connected || Boolean(selectedConv.optedOut)}
+                                            className="p-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-md shadow-[#8B5CF6]/20 active:scale-95"
+                                            title="Send message (Enter)"
+                                        >
+                                            <Send size={15} />
+                                        </button>
+                                    </div>
                                 </form>
 
                                 {showEmojiPicker && (

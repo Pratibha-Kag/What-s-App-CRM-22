@@ -195,7 +195,7 @@ const Topbar = () => {
 
                 <Link
                     to={`/${rolePath}/dashboard`}
-                    className={`flex items-center gap-2 text-[15px] font-bold transition-colors min-w-0 ${
+                    className={`flex items-center gap-2 text-[15px] font-bold transition-colors min-w-0 lg:shrink-0 ${
                         isGlassTopbar ? 'text-[#182B36] hover:text-[#0085F5]' : 'text-white hover:text-slate-300'
                     }`}
                 >
@@ -214,7 +214,7 @@ const Topbar = () => {
                 </Link>
 
                 <div
-                    className={`hidden sm:flex items-center gap-2 px-2.5 py-1 text-xs min-w-0 max-w-[220px] ${
+                    className={`hidden sm:flex items-center gap-2 px-2.5 py-1 text-xs min-w-0 max-w-[220px] lg:max-w-[180px] xl:max-w-[210px] 2xl:max-w-[220px] ${
                         isGlassTopbar
                             ? 'glass-pill rounded-xl bg-white/85 border border-[#BAE3FF] text-[#182B36]'
                             : 'rounded-lg bg-[#16181D] border border-[#2D333B] text-slate-200'
@@ -229,7 +229,7 @@ const Topbar = () => {
             </div>
 
             {/* Center: Search Bar + Instant Role-Scoped Quick Results */}
-            <div className="hidden md:flex flex-1 max-w-[380px] relative mx-2 lg:mx-4">
+            <div className="hidden md:flex flex-1 max-w-[380px] lg:max-w-[260px] xl:max-w-[380px] 2xl:max-w-[440px] relative mx-2 xl:mx-4">
                 <div className={`w-full flex items-center gap-3 transition-colors rounded-[12px] px-3 py-1.5 group cursor-text ${
                     isGlassTopbar
                         ? 'glass-input bg-white/80 border border-[#BAE3FF]'
