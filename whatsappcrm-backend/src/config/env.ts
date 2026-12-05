@@ -30,6 +30,10 @@ export const envSchema = z.object({
   JWT_ACCESS_EXPIRES_IN: z.string().trim().min(1).default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().trim().min(1).default('7d'),
   JWT_REFRESH_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+  WALLET_WEBHOOK_SECRET: z.string().trim().min(16).optional(),
+  ENCRYPTION_KEY: z.string().trim().min(32).optional(),
+  META_APP_SECRET: z.string().trim().min(16).optional(),
+  META_WEBHOOK_VERIFY_TOKEN: z.string().trim().min(8).optional(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

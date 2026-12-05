@@ -112,20 +112,54 @@ const normalizeApiUser = (u) => {
     };
 };
 
+const normalizeApiTransaction = (tx) => {
+    if (!tx) return tx;
+    const created = tx.createdAt ? new Date(tx.createdAt) : new Date();
+    const dateStr = created.toISOString().split('T')[0];
+    return {
+        ...tx,
+        customerName: tx.customer?.companyName || tx.customerName || 'Workspace',
+        date: tx.date || dateStr,
+        timestamp: tx.timestamp || `${dateStr} ${created.toTimeString().slice(0, 5)}`,
+        amount: Number(tx.amount ?? 0),
+        balanceAfter: Number(tx.balanceAfter ?? 0),
+        unitPrice: tx.unitPrice !== null && tx.unitPrice !== undefined ? Number(tx.unitPrice) : null,
+    };
+};
+
+const mergePricingFromApi = (apiPricingList, currentPricing) => {
+    if (!Array.isArray(apiPricingList)) return currentPricing;
+    const next = { ...(currentPricing || mockMessagePricing) };
+    apiPricingList.forEach((item) => {
+        const cat = item.category;
+        next[cat] = {
+            ...(mockMessagePricing[cat] || { label: cat, color: 'blue' }),
+            ...(next[cat] || {}),
+            unitPrice: Number(item.unitPrice ?? 0),
+            description: item.description || next[cat]?.description || '',
+        };
+    });
+    return next;
+};
+
 const useAppStore = create((set, get) => {
     // Attempt to recover demo session from localStorage
     const apiEnabled = isApiAuthEnabled();
     if (apiEnabled) {
         localStorage.removeItem('demo_customers');
         localStorage.removeItem('demo_users');
+        localStorage.removeItem('demo_wallet_transactions');
+        localStorage.removeItem('demo_message_pricing');
+        localStorage.removeItem('demo_notifications');
+        localStorage.removeItem('demo_branding');
     }
 
     const parsedUser = safeParseJson(localStorage.getItem('user'));
     const parsedAccount = safeParseJson(localStorage.getItem('demo_customer_account'));
-    const parsedBranding = safeParseJson(localStorage.getItem('demo_branding'));
+    const parsedBranding = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_branding'));
     const parsedCustomers = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_customers'));
-    const parsedTransactions = safeParseJson(localStorage.getItem('demo_wallet_transactions'));
-    const parsedPricing = safeParseJson(localStorage.getItem('demo_message_pricing'));
+    const parsedTransactions = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_wallet_transactions'));
+    const parsedPricing = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_message_pricing'));
     const parsedLeads = safeParseJson(localStorage.getItem('demo_leads'));
     const parsedContacts = safeParseJson(localStorage.getItem('demo_contacts'));
     const parsedLeadSources = safeParseJson(localStorage.getItem('demo_lead_sources'));
@@ -138,7 +172,7 @@ const useAppStore = create((set, get) => {
     const parsedScraperExecutions = safeParseJson(localStorage.getItem('demo_scraper_executions'));
     const parsedMetaOnboarding = safeParseJson(localStorage.getItem('demo_meta_tech_partner'));
     const parsedUsers = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_users'));
-    const parsedNotifications = safeParseJson(localStorage.getItem('demo_notifications'));
+    const parsedNotifications = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_notifications'));
     const parsedLeadSourcesByCustomer = safeParseJson(localStorage.getItem('demo_lead_sources_by_customer'));
     const parsedMetaAdsByCustomer = safeParseJson(localStorage.getItem('demo_meta_ads_by_customer'));
 
@@ -171,10 +205,12 @@ const useAppStore = create((set, get) => {
                 autoPauseOnZeroBalance: true,
                 ...c,
             }));
-    const initialTransactions = Array.isArray(parsedTransactions) && parsedTransactions.length > 0
-        ? parsedTransactions
-        : mockWalletTransactions;
-    const initialPricing = parsedPricing && typeof parsedPricing === 'object'
+    const initialTransactions = apiEnabled
+        ? []
+        : (Array.isArray(parsedTransactions) && parsedTransactions.length > 0
+            ? parsedTransactions
+            : mockWalletTransactions);
+    const initialPricing = !apiEnabled && parsedPricing && typeof parsedPricing === 'object'
         ? { ...mockMessagePricing, ...parsedPricing }
         : mockMessagePricing;
     const initialLeads = Array.isArray(parsedLeads) && parsedLeads.length > 0
@@ -197,9 +233,11 @@ const useAppStore = create((set, get) => {
         : (Array.isArray(parsedUsers) && parsedUsers.length > 0
             ? parsedUsers
             : mockUsers);
-    const initialNotifications = Array.isArray(parsedNotifications) && parsedNotifications.length > 0
-        ? parsedNotifications
-        : mockNotifications;
+    const initialNotifications = apiEnabled
+        ? []
+        : (Array.isArray(parsedNotifications) && parsedNotifications.length > 0
+            ? parsedNotifications
+            : mockNotifications);
     const initialMetaAds = parsedMetaAdsByCustomer && typeof parsedMetaAdsByCustomer === 'object'
         ? parsedMetaAdsByCustomer
         : mockMetaAdsByCustomer;
@@ -298,7 +336,35 @@ const useAppStore = create((set, get) => {
 
         setUserPresenceStatus: (status) => set({ userPresenceStatus: status }),
 
-        setBranding: (nextBranding) => {
+        fetchBranding: async () => {
+            if (!isApiAuthEnabled()) return get().branding;
+            const res = await api.get('/settings/branding');
+            if (res?.data) {
+                const merged = { ...DEFAULT_BRANDING, ...res.data };
+                applyBrandingCssVars(merged);
+                set({ branding: merged });
+                return merged;
+            }
+            return get().branding;
+        },
+
+        setBranding: async (nextBranding) => {
+            if (normalizeRoleKey(get().role) !== 'SUPER_ADMIN') return;
+            if (isApiAuthEnabled()) {
+                const payload = {
+                    ...(nextBranding?.appName ? { appName: nextBranding.appName } : {}),
+                    ...(nextBranding?.tagline !== undefined ? { tagline: nextBranding.tagline } : {}),
+                    ...(nextBranding?.primaryColor ? { primaryColor: nextBranding.primaryColor } : {}),
+                    ...(nextBranding?.accentColor ? { accentColor: nextBranding.accentColor } : {}),
+                    ...(nextBranding?.logoUrl !== undefined ? { logoUrl: nextBranding.logoUrl } : {}),
+                };
+                const res = await api.put('/settings/branding', payload);
+                const merged = { ...DEFAULT_BRANDING, ...(nextBranding || {}), ...(res?.data || {}) };
+                applyBrandingCssVars(merged);
+                set({ branding: merged });
+                return merged;
+            }
+
             set((state) => {
                 if (normalizeRoleKey(state.role) !== 'SUPER_ADMIN') return {};
                 const merged = { ...DEFAULT_BRANDING, ...(nextBranding || {}) };
@@ -308,7 +374,21 @@ const useAppStore = create((set, get) => {
             });
         },
 
-        resetBranding: () => {
+        resetBranding: async () => {
+            if (normalizeRoleKey(get().role) !== 'SUPER_ADMIN') return;
+            if (isApiAuthEnabled()) {
+                await api.put('/settings/branding', {
+                    appName: DEFAULT_BRANDING.appName,
+                    tagline: DEFAULT_BRANDING.tagline,
+                    primaryColor: DEFAULT_BRANDING.primaryColor,
+                    accentColor: DEFAULT_BRANDING.accentColor,
+                    logoUrl: null,
+                });
+                applyBrandingCssVars(DEFAULT_BRANDING);
+                set({ branding: { ...DEFAULT_BRANDING } });
+                return;
+            }
+
             set((state) => {
                 if (normalizeRoleKey(state.role) !== 'SUPER_ADMIN') return {};
                 localStorage.removeItem('demo_branding');
@@ -549,11 +629,114 @@ const useAppStore = create((set, get) => {
             });
         },
 
-        // Phase 04: Frontend-only Customer Wallet, Usage Deduction & Billing Actions
-        rechargeCustomerWallet: ({ customerId, amount, paymentMethod, simulateFailure = false, note = '' }) => {
+        fetchWallet: async () => {
+            if (!isApiAuthEnabled()) return null;
+            const [walletRes, txRes] = await Promise.all([
+                api.get('/wallet'),
+                api.get('/wallet/transactions?limit=100'),
+            ]);
+            const w = walletRes?.data;
+            const txList = Array.isArray(txRes?.data) ? txRes.data.map(normalizeApiTransaction) : [];
+            set((state) => {
+                const nextPricing = mergePricingFromApi(w?.pricing, state.messagePricing);
+                const updatedFields = w
+                    ? {
+                          walletBalance: Number(w.walletBalance ?? 0),
+                          reservedBalance: Number(w.reservedBalance ?? 0),
+                          monthlySpend: Number(w.monthlySpend ?? 0),
+                          autoRechargeEnabled: Boolean(w.autoRechargeEnabled),
+                          autoRechargeThreshold: Number(w.autoRechargeThreshold ?? 100),
+                          autoRechargeAmount: Number(w.autoRechargeAmount ?? 250),
+                          monthlySpendCap: Number(w.monthlySpendCap ?? 1000),
+                          autoPauseOnZeroBalance: Boolean(w.autoPauseOnZero),
+                      }
+                    : {};
+                const nextCustomers = w
+                    ? state.customers.map((c) =>
+                          c.id === w.customerId ? { ...c, ...updatedFields } : c
+                      )
+                    : state.customers;
+                const nextSelected =
+                    w && state.selectedAccount?.id === w.customerId
+                        ? { ...state.selectedAccount, ...updatedFields }
+                        : state.selectedAccount;
+                return {
+                    walletTransactions: txList,
+                    messagePricing: nextPricing,
+                    customers: nextCustomers,
+                    selectedAccount: nextSelected,
+                };
+            });
+            return w;
+        },
+
+        fetchBillingOverview: async () => {
+            if (!isApiAuthEnabled()) return null;
+            const res = await api.get('/billing/overview');
+            const overview = res?.data;
+            if (!overview) return null;
+            set((state) => {
+                const nextPricing = mergePricingFromApi(overview.pricing, state.messagePricing);
+                const txList = Array.isArray(overview.recentTransactions)
+                    ? overview.recentTransactions.map(normalizeApiTransaction)
+                    : state.walletTransactions;
+                const apiCustomersMap = new Map(
+                    (overview.customers || []).map((c) => [c.id, normalizeApiCustomer(c)])
+                );
+                const nextCustomers =
+                    state.customers.length > 0
+                        ? state.customers.map((c) =>
+                              apiCustomersMap.has(c.id) ? { ...c, ...apiCustomersMap.get(c.id) } : c
+                          )
+                        : Array.from(apiCustomersMap.values());
+                return {
+                    customers: nextCustomers,
+                    walletTransactions: txList,
+                    messagePricing: nextPricing,
+                };
+            });
+            return overview;
+        },
+
+        // Phase 04: Customer Wallet, Usage Deduction & Billing Actions
+        rechargeCustomerWallet: async ({ customerId, amount, paymentMethod, simulateFailure = false, note = '' }) => {
             const numericAmount = Number(Number(amount).toFixed(2));
             if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
                 return { ok: false, error: 'Enter a valid recharge amount greater than $0.00.' };
+            }
+
+            if (isApiAuthEnabled()) {
+                try {
+                    const intentRes = await api.post('/wallet/recharge-intent', {
+                        amount: numericAmount,
+                        paymentMethod,
+                    });
+                    const intent = intentRes?.data;
+                    const webhookRes = await api.post('/wallet/webhook', {
+                        customerId,
+                        gatewayReference: intent.gatewayReference,
+                        amount: numericAmount,
+                        paymentMethod,
+                        status: simulateFailure ? 'Failed' : 'Success',
+                        note: note || undefined,
+                    });
+                    await get().fetchWallet();
+                    const txn = normalizeApiTransaction(webhookRes?.data?.transaction);
+                    if (simulateFailure) {
+                        return {
+                            ok: false,
+                            error: 'Payment failed in gateway check. Wallet balance was not changed.',
+                            transaction: txn,
+                        };
+                    }
+                    return {
+                        ok: true,
+                        transaction: txn,
+                        newBalance: txn?.balanceAfter,
+                    };
+                } catch (err) {
+                    return { ok: false, error: err?.message || 'Recharge failed.' };
+                }
             }
 
             let result = { ok: false, error: 'Customer account not found.' };
@@ -785,7 +968,7 @@ const useAppStore = create((set, get) => {
             return result;
         },
 
-        adjustCustomerWallet: ({ customerId, type, amount, reason }) => {
+        adjustCustomerWallet: async ({ customerId, type, amount, reason }) => {
             const numericAmount = Number(Number(amount).toFixed(2));
             const cleanReason = String(reason || '').trim();
             if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
@@ -796,6 +979,22 @@ const useAppStore = create((set, get) => {
             }
             if (type !== 'Credit' && type !== 'Debit') {
                 return { ok: false, error: 'Invalid adjustment type.' };
+            }
+
+            if (isApiAuthEnabled()) {
+                try {
+                    const res = await api.post('/billing/adjust', {
+                        customerId,
+                        type,
+                        amount: numericAmount,
+                        note: cleanReason,
+                    });
+                    await get().fetchBillingOverview();
+                    const txn = normalizeApiTransaction(res?.data);
+                    return { ok: true, transaction: txn, newBalance: txn?.balanceAfter };
+                } catch (err) {
+                    return { ok: false, error: err?.message || 'Wallet adjustment failed.' };
+                }
             }
 
             let result = { ok: false, error: 'Customer account not found.' };
@@ -1032,7 +1231,19 @@ const useAppStore = create((set, get) => {
             return result;
         },
 
-        updateWalletAutomationSettings: ({ customerId, autoRechargeEnabled, autoRechargeThreshold, autoRechargeAmount, monthlySpendCap, autoPauseOnZeroBalance }) => {
+        updateWalletAutomationSettings: async ({ customerId, autoRechargeEnabled, autoRechargeThreshold, autoRechargeAmount, monthlySpendCap, autoPauseOnZeroBalance }) => {
+            if (isApiAuthEnabled()) {
+                await api.put('/wallet/automation-settings', {
+                    ...(autoRechargeEnabled !== undefined ? { autoRechargeEnabled: Boolean(autoRechargeEnabled) } : {}),
+                    ...(Number(autoRechargeThreshold) >= 0 ? { autoRechargeThreshold: Number(autoRechargeThreshold) } : {}),
+                    ...(Number(autoRechargeAmount) >= 1 ? { autoRechargeAmount: Number(autoRechargeAmount) } : {}),
+                    ...(Number(monthlySpendCap) >= 0 ? { monthlySpendCap: Number(monthlySpendCap) } : {}),
+                    ...(autoPauseOnZeroBalance !== undefined ? { autoPauseOnZero: Boolean(autoPauseOnZeroBalance) } : {}),
+                });
+                await get().fetchWallet();
+                return;
+            }
+
             set((state) => {
                 const nextCustomers = state.customers.map((cust) => {
                     if (cust.id !== customerId) return cust;
@@ -1056,7 +1267,20 @@ const useAppStore = create((set, get) => {
             });
         },
 
-        updateMessagePricing: (pricingUpdates) => {
+        updateMessagePricing: async (pricingUpdates) => {
+            if (isApiAuthEnabled()) {
+                if (normalizeRoleKey(get().role) !== 'SUPER_ADMIN') return;
+                const entries = Object.entries(pricingUpdates || {});
+                for (const [category, val] of entries) {
+                    const unitPrice = Number(val?.unitPrice ?? val);
+                    if (Number.isFinite(unitPrice) && unitPrice >= 0) {
+                        await api.put('/billing/pricing', { category, unitPrice });
+                    }
+                }
+                await get().fetchBillingOverview();
+                return;
+            }
+
             set((state) => {
                 if (normalizeRoleKey(state.role) !== 'SUPER_ADMIN') return {};
                 const nextPricing = { ...state.messagePricing };
@@ -1757,7 +1981,30 @@ const useAppStore = create((set, get) => {
             });
         },
 
-        markNotificationRead: (notifId) => {
+        fetchNotifications: async () => {
+            if (!isApiAuthEnabled()) return get().notifications;
+            const res = await api.get('/notifications?limit=50');
+            const rawItems = Array.isArray(res?.data?.items) ? res.data.items : [];
+            const normalized = rawItems.map((n) => ({
+                ...n,
+                read: Boolean(n.isRead ?? n.read),
+                time: n.createdAt ? new Date(n.createdAt).toLocaleString() : 'Just now',
+            }));
+            set({ notifications: normalized });
+            return normalized;
+        },
+
+        markNotificationRead: async (notifId) => {
+            if (isApiAuthEnabled()) {
+                await api.patch(`/notifications/${notifId}/read`);
+                set((state) => ({
+                    notifications: state.notifications.map((n) =>
+                        n.id === notifId ? { ...n, read: true, isRead: true } : n
+                    ),
+                }));
+                return;
+            }
+
             set((state) => {
                 const nextNotifs = state.notifications.map((n) => (n.id === notifId ? { ...n, read: true } : n));
                 localStorage.setItem('demo_notifications', JSON.stringify(nextNotifs));
@@ -1765,7 +2012,15 @@ const useAppStore = create((set, get) => {
             });
         },
 
-        markAllNotificationsRead: (customerId = null) => {
+        markAllNotificationsRead: async (customerId = null) => {
+            if (isApiAuthEnabled()) {
+                await api.post('/notifications/read-all');
+                set((state) => ({
+                    notifications: state.notifications.map((n) => ({ ...n, read: true, isRead: true })),
+                }));
+                return;
+            }
+
             set((state) => {
                 const nextNotifs = state.notifications.map((n) =>
                     !customerId || n.customerId === customerId || n.customerId === 'platform'

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
     Wallet,
     PlusCircle,
@@ -20,6 +20,7 @@ import {
     Zap,
 } from 'lucide-react';
 import useAppStore, { normalizeRoleKey } from '../store/useStore';
+import { isApiAuthEnabled } from '../services/api';
 import {
     mockMessagePricing,
     mockPaymentMethods,
@@ -52,6 +53,8 @@ const CustomerWallet = () => {
         selectedAccount,
         walletTransactions,
         messagePricing,
+        fetchCustomers,
+        fetchWallet,
         rechargeCustomerWallet,
         simulateMessageDeduction,
         updateWalletAutomationSettings,
@@ -65,12 +68,24 @@ const CustomerWallet = () => {
 
     const canView = roleKey === 'ADMIN' || roleKey === 'CUSTOMER_ADMIN';
 
-    const customer = useMemo(() => {
-        if (!customers || customers.length === 0) return null;
-        if (selectedAccount?.id && selectedAccount.id !== 'platform') {
-            return customers.find((c) => c.id === selectedAccount.id) || customers[0];
+    useEffect(() => {
+        if (canView && isApiAuthEnabled()) {
+            fetchCustomers().catch(() => {});
+            fetchWallet().catch(() => {});
         }
-        return customers[0];
+    }, [canView, fetchCustomers, fetchWallet]);
+
+    const customer = useMemo(() => {
+        if (customers && customers.length > 0) {
+            if (selectedAccount?.id && selectedAccount.id !== 'platform') {
+                return customers.find((c) => c.id === selectedAccount.id) || customers[0];
+            }
+            return customers[0];
+        }
+        if (selectedAccount?.id && selectedAccount.id !== 'platform') {
+            return selectedAccount;
+        }
+        return null;
     }, [customers, selectedAccount]);
 
     const summary = useMemo(
@@ -144,7 +159,7 @@ const CustomerWallet = () => {
 
         await new Promise((resolve) => setTimeout(resolve, 450));
 
-        const res = rechargeCustomerWallet({
+        const res = await rechargeCustomerWallet({
             customerId: customer.id,
             amount: parsedRecharge,
             paymentMethod,

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
     Users,
     Target,
@@ -23,6 +23,7 @@ import {
     CartesianGrid,
 } from 'recharts';
 import useAppStore from '../store/useStore';
+import { isApiAuthEnabled } from '../services/api';
 import {
     formatCurrency,
     getCustomerWalletSummary,
@@ -30,16 +31,27 @@ import {
 } from '../lib/walletUtils';
 
 const CustomerAdminDashboard = () => {
-    const { customers, selectedAccount, walletTransactions, messagePricing } = useAppStore();
+    const { customers, selectedAccount, walletTransactions, messagePricing, fetchCustomers } = useAppStore();
     const [chartMode, setChartMode] = useState('conversions'); // 'conversions' | 'messages'
+
+    useEffect(() => {
+        if (isApiAuthEnabled()) {
+            fetchCustomers().catch(() => {});
+        }
+    }, [fetchCustomers]);
 
     // Resolve live customer record from Zustand store matching selectedAccount
     const customer = useMemo(() => {
-        if (!customers || customers.length === 0) return null;
-        if (selectedAccount?.id && selectedAccount.id !== 'platform') {
-            return customers.find((c) => c.id === selectedAccount.id) || customers[0];
+        if (customers && customers.length > 0) {
+            if (selectedAccount?.id && selectedAccount.id !== 'platform') {
+                return customers.find((c) => c.id === selectedAccount.id) || customers[0];
+            }
+            return customers[0];
         }
-        return customers[0];
+        if (selectedAccount?.id && selectedAccount.id !== 'platform') {
+            return selectedAccount;
+        }
+        return null;
     }, [customers, selectedAccount]);
 
     if (!customer) {

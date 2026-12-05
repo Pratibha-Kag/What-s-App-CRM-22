@@ -8,10 +8,16 @@ import { createHttpLogger, createLogger } from './config/logger';
 import { buildOpenApiSpec } from './config/swagger';
 import { createErrorHandler, notFoundHandler } from './middleware/errorHandler';
 import type { AuthService } from './modules/auth/auth.service';
+import type { BillingService } from './modules/billing/billing.service';
+import type { ChannelsService } from './modules/channels/channels.service';
 import type { ContactsService } from './modules/contacts/contacts.service';
 import type { CustomersService } from './modules/customers/customers.service';
 import type { LeadsService } from './modules/leads/leads.service';
+import type { NotificationsService } from './modules/notifications/notifications.service';
+import type { SettingsService } from './modules/settings/settings.service';
 import type { UsersService } from './modules/users/users.service';
+import type { WalletService } from './modules/wallet/wallet.service';
+import type { WebhooksService } from './modules/webhooks/webhooks.service';
 import { createHealthRouter, type ReadinessChecker } from './routes/health.routes';
 import { createApiV1Router } from './routes/index';
 
@@ -23,6 +29,12 @@ export interface CreateAppOptions {
   usersService?: UsersService;
   leadsService?: LeadsService;
   contactsService?: ContactsService;
+  walletService?: WalletService;
+  billingService?: BillingService;
+  channelsService?: ChannelsService;
+  webhooksService?: WebhooksService;
+  notificationsService?: NotificationsService;
+  settingsService?: SettingsService;
   registerTestRoutes?: (app: Express) => void;
 }
 
@@ -46,7 +58,14 @@ export function createApp(options: CreateAppOptions = {}): Express {
     })
   );
   app.use(cookieParser());
-  app.use(express.json({ limit: '1mb' }));
+  app.use(
+    express.json({
+      limit: '1mb',
+      verify: (req, _res, buf) => {
+        (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+      },
+    })
+  );
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
   app.use(createHttpLogger(logger));
 
@@ -63,6 +82,12 @@ export function createApp(options: CreateAppOptions = {}): Express {
       usersService: options.usersService,
       leadsService: options.leadsService,
       contactsService: options.contactsService,
+      walletService: options.walletService,
+      billingService: options.billingService,
+      channelsService: options.channelsService,
+      webhooksService: options.webhooksService,
+      notificationsService: options.notificationsService,
+      settingsService: options.settingsService,
     })
   );
 

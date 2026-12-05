@@ -144,6 +144,69 @@ async function main() {
     },
   });
 
+  // Seed default development Customer Workspace + Customer Admin + Agent for 3-dashboard testing
+  if (process.env.NODE_ENV !== 'production') {
+    const [customerAdminRole, agentRole] = await Promise.all([
+      prisma.role.findUniqueOrThrow({ where: { code: RoleCode.CUSTOMER_ADMIN } }),
+      prisma.role.findUniqueOrThrow({ where: { code: RoleCode.AGENT } }),
+    ]);
+
+    const demoWorkspace = await prisma.customer.upsert({
+      where: { workspaceCode: 'acme-demo' },
+      update: { status: 'Active' },
+      create: {
+        workspaceCode: 'acme-demo',
+        companyName: 'Acme Corp',
+        contactPerson: 'Acme Admin',
+        email: 'admin@whatsappcrm.local',
+        adminEmail: 'admin@whatsappcrm.local',
+        phone: '+919999999900',
+        planTier: 'Growth',
+        status: 'Active',
+        industry: 'B2B SaaS',
+        country: 'India',
+        activeSeats: 5,
+        monthlyQuota: 5000,
+      },
+    });
+
+    await prisma.user.upsert({
+      where: { email: 'admin@whatsappcrm.local' },
+      update: {
+        roleId: customerAdminRole.id,
+        customerId: demoWorkspace.id,
+        status: UserStatus.Active,
+      },
+      create: {
+        name: 'Workspace Customer Admin',
+        email: 'admin@whatsappcrm.local',
+        passwordHash,
+        roleId: customerAdminRole.id,
+        customerId: demoWorkspace.id,
+        status: UserStatus.Active,
+        country: 'India',
+      },
+    });
+
+    await prisma.user.upsert({
+      where: { email: 'agent@whatsappcrm.local' },
+      update: {
+        roleId: agentRole.id,
+        customerId: demoWorkspace.id,
+        status: UserStatus.Active,
+      },
+      create: {
+        name: 'Workspace Sales Agent',
+        email: 'agent@whatsappcrm.local',
+        passwordHash,
+        roleId: agentRole.id,
+        customerId: demoWorkspace.id,
+        status: UserStatus.Active,
+        country: 'India',
+      },
+    });
+  }
+
   const [roleCount, pricingCount, userCount] = await Promise.all([
     prisma.role.count(),
     prisma.messagePricing.count(),

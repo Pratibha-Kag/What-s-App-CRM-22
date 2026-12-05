@@ -24,6 +24,7 @@ import {
     CartesianGrid,
 } from 'recharts';
 import useAppStore from '../store/useStore';
+import { isApiAuthEnabled } from '../services/api';
 import { mockCustomerActivityFeed, mockWalletConfig } from '../mock/mockData';
 import { formatCurrency, getWalletHealth } from '../lib/walletUtils';
 import '../styles/glassmorphismLanding.css';
@@ -105,10 +106,16 @@ const FilterDropdown = ({ label, value, options, onChange, align = 'left', class
 };
 
 const SuperAdminDashboard = () => {
-    const { customers, walletTransactions } = useAppStore();
+    const { customers, walletTransactions, fetchCustomers } = useAppStore();
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState('All');
     const [softwareFilter, setSoftwareFilter] = useState('All');
+
+    useEffect(() => {
+        if (isApiAuthEnabled()) {
+            fetchCustomers().catch(() => {});
+        }
+    }, [fetchCustomers]);
 
     const metrics = useMemo(() => {
         const total = customers.length;

@@ -22,6 +22,12 @@ export function buildOpenApiSpec(env: Pick<AppEnv, 'PORT' | 'API_PREFIX'>) {
       { name: 'Users', description: 'Tenant-scoped user and agent management' },
       { name: 'Leads', description: 'Tenant-scoped lead management, assignment, merge, and CSV export' },
       { name: 'Contacts', description: 'Tenant-scoped contact directory and CSV export' },
+      { name: 'Wallet', description: 'Tenant wallet balance, transactions, recharge intent, and gateway webhook' },
+      { name: 'Billing', description: 'Platform billing overview, manual adjustments, and message pricing (Super Admin)' },
+      { name: 'Channels', description: 'WhatsApp Business Cloud API channel connections' },
+      { name: 'Webhooks', description: 'Meta WhatsApp webhook challenge and signed inbound events' },
+      { name: 'Notifications', description: 'Role and tenant-scoped notification inbox' },
+      { name: 'Settings', description: 'Platform branding and configuration' },
     ],
     components: {
       securitySchemes: {
@@ -240,6 +246,111 @@ export function buildOpenApiSpec(env: Pick<AppEnv, 'PORT' | 'API_PREFIX'>) {
           security: [{ bearerAuth: [] }],
           summary: 'Create contact',
           responses: { '201': { description: 'Contact created' } },
+        },
+      },
+      [`${env.API_PREFIX}/wallet`]: {
+        get: {
+          tags: ['Wallet'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Get tenant wallet summary and message pricing',
+          responses: { '200': { description: 'Wallet summary' } },
+        },
+      },
+      [`${env.API_PREFIX}/wallet/transactions`]: {
+        get: {
+          tags: ['Wallet'],
+          security: [{ bearerAuth: [] }],
+          summary: 'List immutable wallet transactions',
+          responses: { '200': { description: 'Paginated transactions' } },
+        },
+      },
+      [`${env.API_PREFIX}/wallet/webhook`]: {
+        post: {
+          tags: ['Wallet'],
+          summary: 'Verified payment gateway webhook',
+          responses: { '200': { description: 'Webhook processed idempotently' }, '401': { description: 'Invalid signature' } },
+        },
+      },
+      [`${env.API_PREFIX}/billing/overview`]: {
+        get: {
+          tags: ['Billing'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Platform billing overview (SUPER_ADMIN)',
+          responses: { '200': { description: 'Billing overview' }, '403': { description: 'Forbidden' } },
+        },
+      },
+      [`${env.API_PREFIX}/billing/adjust`]: {
+        post: {
+          tags: ['Billing'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Atomic Credit/Debit wallet adjustment (SUPER_ADMIN)',
+          responses: { '201': { description: 'Adjustment recorded' }, '400': { description: 'Insufficient balance' } },
+        },
+      },
+      [`${env.API_PREFIX}/billing/pricing`]: {
+        put: {
+          tags: ['Billing'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Update category unit price (SUPER_ADMIN)',
+          responses: { '200': { description: 'Pricing updated' } },
+        },
+      },
+      [`${env.API_PREFIX}/channels`]: {
+        get: {
+          tags: ['Channels'],
+          security: [{ bearerAuth: [] }],
+          summary: 'List connected channels for tenant',
+          responses: { '200': { description: 'Channel list' } },
+        },
+      },
+      [`${env.API_PREFIX}/channels/whatsapp/connect`]: {
+        post: {
+          tags: ['Channels'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Connect WhatsApp Business Cloud API channel (AES-256-GCM encrypted)',
+          responses: { '200': { description: 'Channel connected' } },
+        },
+      },
+      [`${env.API_PREFIX}/channels/whatsapp/disconnect`]: {
+        post: {
+          tags: ['Channels'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Disconnect WhatsApp channel',
+          responses: { '200': { description: 'Channel disconnected' } },
+        },
+      },
+      [`${env.API_PREFIX}/webhooks/meta`]: {
+        get: {
+          tags: ['Webhooks'],
+          summary: 'Meta webhook verification challenge',
+          responses: { '200': { description: 'Challenge echoed' }, '403': { description: 'Invalid token' } },
+        },
+        post: {
+          tags: ['Webhooks'],
+          summary: 'Receive signed Meta WhatsApp webhook events',
+          responses: { '200': { description: 'Events processed' }, '401': { description: 'Invalid signature' } },
+        },
+      },
+      [`${env.API_PREFIX}/notifications`]: {
+        get: {
+          tags: ['Notifications'],
+          security: [{ bearerAuth: [] }],
+          summary: 'List role and tenant-scoped notifications',
+          responses: { '200': { description: 'Notifications list + unreadCount' } },
+        },
+      },
+      [`${env.API_PREFIX}/settings/branding`]: {
+        get: {
+          tags: ['Settings'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Get platform branding configuration',
+          responses: { '200': { description: 'Branding settings' } },
+        },
+        put: {
+          tags: ['Settings'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Update platform branding (SUPER_ADMIN only)',
+          responses: { '200': { description: 'Branding updated' }, '403': { description: 'Forbidden' } },
         },
       },
     },

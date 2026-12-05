@@ -17,6 +17,7 @@ import {
     Building2,
 } from 'lucide-react';
 import useAppStore, { normalizeRoleKey } from '../store/useStore';
+import api, { isApiAuthEnabled } from '../services/api';
 import { toast } from '../components/ui/Toast';
 import {
     DEFAULT_BRANDING,
@@ -34,10 +35,17 @@ const Settings = () => {
         role,
         user,
         branding,
+        fetchBranding,
         setBranding,
         resetBranding,
         updateUserProfile,
     } = useAppStore();
+
+    useEffect(() => {
+        if (isApiAuthEnabled()) {
+            fetchBranding().catch(() => {});
+        }
+    }, [fetchBranding]);
 
     const normalizedRole = normalizeRoleKey(role);
     const isSuperAdmin = normalizedRole === 'SUPER_ADMIN';
@@ -100,8 +108,7 @@ const Settings = () => {
         );
     }
 
-    // Profile Save Handler (Frontend-Only Demo State)
-    const handleSaveProfile = (e) => {
+    const handleSaveProfile = async (e) => {
         e.preventDefault();
         setProfileFeedback(null);
         const errors = {};
@@ -121,22 +128,31 @@ const Settings = () => {
             return;
         }
 
-        updateUserProfile({ name: trimmedName, email: trimmedEmail });
-        setProfileFeedback({ type: 'success', message: 'Profile details updated for this demo session.' });
-        toast.success('Profile settings saved.');
+        try {
+            if (isApiAuthEnabled()) {
+                await api.patch('/auth/profile', { name: trimmedName });
+            }
+            updateUserProfile({ name: trimmedName, email: trimmedEmail });
+            setProfileFeedback({ type: 'success', message: 'Profile details updated successfully.' });
+            toast.success('Profile settings saved.');
+        } catch (err) {
+            const msg = err?.message || 'Failed to update profile.';
+            setProfileFeedback({ type: 'error', message: msg });
+            toast.error(msg);
+        }
     };
 
-    // Simulated Password Update Handler (Does NOT persist passwords anywhere)
-    const handlePasswordUpdate = (e) => {
+    const handlePasswordUpdate = async (e) => {
         e.preventDefault();
         setPasswordFeedback(null);
         const errors = {};
+        const minLen = isApiAuthEnabled() ? 8 : 6;
 
         if (!passwordForm.currentPassword) {
             errors.currentPassword = 'Current password is required.';
         }
-        if (!passwordForm.newPassword || passwordForm.newPassword.length < 6) {
-            errors.newPassword = 'New password must be at least 6 characters.';
+        if (!passwordForm.newPassword || passwordForm.newPassword.length < minLen) {
+            errors.newPassword = `New password must be at least ${minLen} characters.`;
         }
         if (passwordForm.confirmPassword !== passwordForm.newPassword) {
             errors.confirmPassword = 'Passwords do not match.';
@@ -148,14 +164,25 @@ const Settings = () => {
             return;
         }
 
-        // Clear password fields immediately; never persist passwords in localStorage
-        setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-        setShowPasswordModal(false);
-        toast.success('Password update simulated (frontend demo only — not stored).');
-        setProfileFeedback({
-            type: 'success',
-            message: 'Simulated password update completed. No credentials are stored in browser storage.',
-        });
+        try {
+            if (isApiAuthEnabled()) {
+                await api.post('/auth/change-password', {
+                    currentPassword: passwordForm.currentPassword,
+                    newPassword: passwordForm.newPassword,
+                });
+            }
+            setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+            setShowPasswordModal(false);
+            toast.success('Password updated successfully.');
+            setProfileFeedback({
+                type: 'success',
+                message: 'Password updated successfully.',
+            });
+        } catch (err) {
+            const msg = err?.message || 'Failed to update password.';
+            setPasswordFeedback({ type: 'error', message: msg });
+            toast.error(msg);
+        }
     };
 
     // Logo Upload Handler

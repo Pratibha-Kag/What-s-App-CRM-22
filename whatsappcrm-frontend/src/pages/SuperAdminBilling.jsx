@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
     Wallet,
     ArrowDownLeft,
@@ -16,6 +16,7 @@ import {
     Building2,
 } from 'lucide-react';
 import useAppStore, { normalizeRoleKey } from '../store/useStore';
+import { isApiAuthEnabled } from '../services/api';
 import { mockMessagePricing, mockWalletConfig } from '../mock/mockData';
 import {
     formatCurrency,
@@ -34,12 +35,21 @@ const SuperAdminBilling = () => {
         customers,
         walletTransactions,
         messagePricing,
+        fetchBillingOverview,
         adjustCustomerWallet,
         updateMessagePricing,
         resetMessagePricing,
     } = useAppStore();
 
     const canView = normalizeRoleKey(role) === 'SUPER_ADMIN';
+
+    useEffect(() => {
+        if (canView && isApiAuthEnabled()) {
+            fetchBillingOverview().catch((err) => {
+                toast.error(err?.message || 'Failed to load billing overview.');
+            });
+        }
+    }, [canView, fetchBillingOverview]);
 
     const [activeTab, setActiveTab] = useState('wallets'); // 'wallets' | 'pricing' | 'transactions'
     const [searchQuery, setSearchQuery] = useState('');
@@ -71,6 +81,15 @@ const SuperAdminBilling = () => {
         return init;
     });
     const [pricingError, setPricingError] = useState('');
+
+    useEffect(() => {
+        if (!messagePricing) return;
+        const next = {};
+        Object.keys(mockMessagePricing).forEach((cat) => {
+            next[cat] = String(messagePricing?.[cat]?.unitPrice ?? mockMessagePricing[cat].unitPrice);
+        });
+        setPricingDraft(next);
+    }, [messagePricing]);
 
     // Platform Metrics
     const platformTotals = useMemo(() => {
@@ -182,9 +201,9 @@ const SuperAdminBilling = () => {
         });
     };
 
-    const handleConfirmAdjustment = () => {
+    const handleConfirmAdjustment = async () => {
         if (!confirmAdjust) return;
-        const res = adjustCustomerWallet({
+        const res = await adjustCustomerWallet({
             customerId: confirmAdjust.customer.id,
             type: confirmAdjust.type,
             amount: confirmAdjust.amount,
@@ -203,7 +222,7 @@ const SuperAdminBilling = () => {
         }
     };
 
-    const handleSavePricing = (e) => {
+    const handleSavePricing = async (e) => {
         e.preventDefault();
         const payload = {};
         for (const cat of Object.keys(mockMessagePricing)) {
@@ -215,8 +234,12 @@ const SuperAdminBilling = () => {
             payload[cat] = { unitPrice: val };
         }
         setPricingError('');
-        updateMessagePricing(payload);
-        toast.success('Category message pricing configuration saved.');
+        try {
+            await updateMessagePricing(payload);
+            toast.success('Category message pricing configuration saved.');
+        } catch (err) {
+            toast.error(err?.message || 'Failed to save pricing.');
+        }
     };
 
     const handleResetPricing = () => {

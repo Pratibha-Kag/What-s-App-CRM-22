@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Bell, Search, CheckCheck, Check, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import useAppStore, { getRolePath, normalizeRoleKey } from '../store/useStore';
+import { isApiAuthEnabled } from '../services/api';
 import { resolveScopedCustomerId } from '../lib/crmUtils';
 import { toast } from '../components/ui/Toast';
 
@@ -12,9 +13,16 @@ const Notifications = () => {
         user,
         selectedAccount,
         notifications = [],
+        fetchNotifications,
         markNotificationRead,
         markAllNotificationsRead,
     } = useAppStore();
+
+    useEffect(() => {
+        if (isApiAuthEnabled()) {
+            fetchNotifications().catch(() => {});
+        }
+    }, [fetchNotifications]);
 
     const normalizedRole = normalizeRoleKey(role);
     const isSuperAdmin = normalizedRole === 'SUPER_ADMIN';
@@ -29,7 +37,7 @@ const Notifications = () => {
         if (!isSuperAdmin && scopedTenantId === '__unassigned__') return [];
         const q = searchTerm.trim().toLowerCase();
         return notifications.filter((n) => {
-            if (!isSuperAdmin && n.customerId !== scopedTenantId && n.customerId !== 'platform') return false;
+            if (!isSuperAdmin && n.customerId !== scopedTenantId && n.customerId !== 'platform' && n.customerId !== null) return false;
             if (isAgent && n.userId && n.userId !== user?.id) return false;
             if (!isSuperAdmin && n.targetRole === 'SUPER_ADMIN') return false;
             if (isAgent && n.targetRole === 'ADMIN') return false;

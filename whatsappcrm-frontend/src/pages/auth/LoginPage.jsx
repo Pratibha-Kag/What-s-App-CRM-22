@@ -136,6 +136,53 @@ const LoginPage = () => {
         return Object.keys(errors).length === 0
     }
 
+    const performApiLogin = async (loginEmail, loginPassword) => {
+        const response = await api.post('/auth/login', {
+            email: loginEmail,
+            password: loginPassword,
+        })
+        const { accessToken, user: backendUser } = response?.data || {}
+        if (!accessToken || !backendUser) {
+            throw new Error('Invalid login response from server')
+        }
+
+        setAccessToken(accessToken)
+        const roleKey = backendUser.role
+        const assignedAccount =
+            roleKey === 'SUPER_ADMIN' || !backendUser.customer
+                ? PLATFORM_ACCOUNT
+                : {
+                      id: backendUser.customer.id,
+                      companyName: backendUser.customer.companyName,
+                      planTier: backendUser.customer.planTier,
+                      status: backendUser.customer.status,
+                      country: backendUser.country || 'Global',
+                  }
+
+        const sessionUser = {
+            id: backendUser.id,
+            name: backendUser.name,
+            email: backendUser.email,
+            role: roleKey,
+            status: backendUser.status || 'Active',
+            country: backendUser.country || assignedAccount.country || 'Global',
+            accountId: assignedAccount.id,
+            companyName: assignedAccount.companyName,
+        }
+
+        const frontendRole = ROLE_MAP[roleKey] || roleKey
+        const targetPath = `/${getRolePath(roleKey)}/dashboard`
+
+        setFeedback({
+            type: 'success',
+            message: `Signed in as ${sessionUser.name} (${frontendRole}). Redirecting...`,
+        })
+        toast.success(`Welcome, ${sessionUser.name}`)
+
+        login(roleKey, sessionUser, assignedAccount)
+        navigate(targetPath, { replace: true })
+    }
+
     const handleSubmit = async (e) => {
         e.preventDefault()
         setFeedback(null)
@@ -153,50 +200,7 @@ const LoginPage = () => {
             const normalizedEmail = email.trim().toLowerCase()
 
             if (isApiAuthEnabled()) {
-                const response = await api.post('/auth/login', {
-                    email: normalizedEmail,
-                    password,
-                })
-                const { accessToken, user: backendUser } = response?.data || {}
-                if (!accessToken || !backendUser) {
-                    throw new Error('Invalid login response from server')
-                }
-
-                setAccessToken(accessToken)
-                const roleKey = backendUser.role
-                const assignedAccount =
-                    roleKey === 'SUPER_ADMIN' || !backendUser.customer
-                        ? PLATFORM_ACCOUNT
-                        : {
-                              id: backendUser.customer.id,
-                              companyName: backendUser.customer.companyName,
-                              planTier: backendUser.customer.planTier,
-                              status: backendUser.customer.status,
-                              country: backendUser.country || 'Global',
-                          }
-
-                const sessionUser = {
-                    id: backendUser.id,
-                    name: backendUser.name,
-                    email: backendUser.email,
-                    role: roleKey,
-                    status: backendUser.status || 'Active',
-                    country: backendUser.country || assignedAccount.country || 'Global',
-                    accountId: assignedAccount.id,
-                    companyName: assignedAccount.companyName,
-                }
-
-                const frontendRole = ROLE_MAP[roleKey] || roleKey
-                const targetPath = `/${getRolePath(roleKey)}/dashboard`
-
-                setFeedback({
-                    type: 'success',
-                    message: `Signed in as ${sessionUser.name} (${frontendRole}). Redirecting...`,
-                })
-                toast.success(`Welcome, ${sessionUser.name}`)
-
-                login(roleKey, sessionUser, assignedAccount)
-                navigate(targetPath, { replace: true })
+                await performApiLogin(normalizedEmail, password)
                 return
             }
 
@@ -245,6 +249,29 @@ const LoginPage = () => {
     const handleDemoLogin = async (demoAccount) => {
         setFieldErrors({})
         setFeedback(null)
+
+        if (isApiAuthEnabled() && import.meta.env.DEV) {
+            const apiDemoCredentials = {
+                SUPER_ADMIN: { email: 'superadmin@whatsappcrm.local', password: 'ChangeMe@12345' },
+                ADMIN: { email: 'admin@whatsappcrm.local', password: 'ChangeMe@12345' },
+                AGENT: { email: 'agent@whatsappcrm.local', password: 'ChangeMe@12345' },
+            }
+            const targetCred = apiDemoCredentials[demoAccount.roleKey] || apiDemoCredentials.SUPER_ADMIN
+            setEmail(targetCred.email)
+            setPassword(targetCred.password)
+            setIsLoading(true)
+            try {
+                await performApiLogin(targetCred.email, targetCred.password)
+                return
+            } catch (err) {
+                const msg = err?.message || 'Login failed. Please check backend server.'
+                setFeedback({ type: 'error', message: msg })
+                toast.error(msg)
+                return
+            } finally {
+                setIsLoading(false)
+            }
+        }
 
         const normalizedEmail = demoAccount.email.toLowerCase()
         const matchedCred = mockDemoCredentials.find(
