@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
     Building2,
@@ -22,6 +22,7 @@ import {
     Calendar,
 } from 'lucide-react';
 import useAppStore, { normalizeRoleKey } from '../store/useStore';
+import { isApiAuthEnabled } from '../services/api';
 import { mockSoftwareProducts } from '../mock/mockData';
 import { toast } from '../components/ui/Toast';
 import '../styles/glassmorphismLanding.css';
@@ -38,6 +39,7 @@ const Customers = () => {
     const {
         role,
         customers,
+        fetchCustomers,
         addCustomer,
         updateCustomer,
         setCustomerStatus,
@@ -45,6 +47,14 @@ const Customers = () => {
     } = useAppStore();
 
     const canView = normalizeRoleKey(role) === 'SUPER_ADMIN';
+
+    useEffect(() => {
+        if (canView && isApiAuthEnabled()) {
+            fetchCustomers().catch((err) => {
+                toast.error(err?.message || 'Failed to load customers from server.');
+            });
+        }
+    }, [canView, fetchCustomers]);
 
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('All');
@@ -217,7 +227,7 @@ const Customers = () => {
         return Object.keys(errors).length === 0;
     };
 
-    const handleFormSubmit = (e) => {
+    const handleFormSubmit = async (e) => {
         e.preventDefault();
         if (!validateCustomerForm()) {
             toast.error('Please fix the highlighted customer form fields.');
@@ -238,18 +248,22 @@ const Customers = () => {
             ...(!editingCustomer ? { walletBalance: Number(formData.walletBalance) } : {}),
         };
 
-        if (editingCustomer) {
-            updateCustomer(editingCustomer.id, payload);
-            toast.success(`Updated customer "${payload.companyName}".`);
-        } else {
-            const preset = mockSoftwareProducts.find((p) => p.name === payload.assignedSoftware);
-            addCustomer({
-                ...payload,
-                monthlyPrice: preset?.defaultPrice || 199,
-            });
-            toast.success(`Added customer "${payload.companyName}".`);
+        try {
+            if (editingCustomer) {
+                await updateCustomer(editingCustomer.id, payload);
+                toast.success(`Updated customer "${payload.companyName}".`);
+            } else {
+                const preset = mockSoftwareProducts.find((p) => p.name === payload.assignedSoftware);
+                await addCustomer({
+                    ...payload,
+                    monthlyPrice: preset?.defaultPrice || 199,
+                });
+                toast.success(`Added customer "${payload.companyName}".`);
+            }
+            setIsFormOpen(false);
+        } catch (err) {
+            toast.error(err?.message || 'Failed to save customer.');
         }
-        setIsFormOpen(false);
     };
 
     const openDetailsModal = (cust, initialTab = 'overview') => {
@@ -266,7 +280,7 @@ const Customers = () => {
         });
     };
 
-    const handleSaveReselling = (e) => {
+    const handleSaveReselling = async (e) => {
         e.preventDefault();
         if (!viewingCustomer) return;
 
@@ -284,23 +298,31 @@ const Customers = () => {
             return;
         }
 
-        updateCustomerReselling(viewingCustomer.id, {
-            product: resellForm.product,
-            plan: resellForm.plan.trim(),
-            monthlyPrice: Number(resellForm.monthlyPrice),
-            activationDate: resellForm.activationDate,
-            billingCycle: resellForm.billingCycle,
-            status: resellForm.status,
-        });
-        toast.success(`Software reselling updated for ${viewingCustomer.companyName}.`);
+        try {
+            await updateCustomerReselling(viewingCustomer.id, {
+                product: resellForm.product,
+                plan: resellForm.plan.trim(),
+                monthlyPrice: Number(resellForm.monthlyPrice),
+                activationDate: resellForm.activationDate,
+                billingCycle: resellForm.billingCycle,
+                status: resellForm.status,
+            });
+            toast.success(`Software reselling updated for ${viewingCustomer.companyName}.`);
+        } catch (err) {
+            toast.error(err?.message || 'Failed to update reselling settings.');
+        }
     };
 
-    const handleConfirmStatusChange = () => {
+    const handleConfirmStatusChange = async () => {
         if (!confirmAction) return;
         const { customer, nextStatus } = confirmAction;
-        setCustomerStatus(customer.id, nextStatus);
-        toast.success(`${customer.companyName} status updated to ${nextStatus}.`);
-        setConfirmAction(null);
+        try {
+            await setCustomerStatus(customer.id, nextStatus);
+            toast.success(`${customer.companyName} status updated to ${nextStatus}.`);
+            setConfirmAction(null);
+        } catch (err) {
+            toast.error(err?.message || 'Failed to update customer status.');
+        }
     };
 
     return (

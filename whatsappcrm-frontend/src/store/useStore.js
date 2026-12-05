@@ -83,12 +83,47 @@ const safeParseJson = (raw) => {
     }
 };
 
-const useAppStore = create((set) => {
+const normalizeApiCustomer = (c) => {
+    if (!c) return c;
+    const quotaNum = Number(c.monthlyQuotaCount ?? c.monthlyQuota ?? 1000);
+    return {
+        ...c,
+        monthlyQuotaCount: Number.isFinite(quotaNum) ? quotaNum : 1000,
+        monthlyQuota: `${(Number.isFinite(quotaNum) ? quotaNum : 1000).toLocaleString()} msgs`,
+        walletBalance: Number(c.walletBalance ?? 0),
+        reservedBalance: Number(c.reservedBalance ?? 0),
+        monthlySpend: Number(c.monthlySpend ?? 0),
+        reselling: c.reselling || c.resellingConfig || {
+            product: c.assignedSoftware || 'WhatsApp CRM',
+            plan: c.planTier || 'Starter',
+            monthlyPrice: 199,
+            activationDate: c.createdAt ? String(c.createdAt).split('T')[0] : '',
+            billingCycle: 'Monthly',
+            status: c.status || 'Active',
+        },
+    };
+};
+
+const normalizeApiUser = (u) => {
+    if (!u) return u;
+    return {
+        ...u,
+        role: typeof u.role === 'object' && u.role !== null ? u.role.code : u.role,
+    };
+};
+
+const useAppStore = create((set, get) => {
     // Attempt to recover demo session from localStorage
+    const apiEnabled = isApiAuthEnabled();
+    if (apiEnabled) {
+        localStorage.removeItem('demo_customers');
+        localStorage.removeItem('demo_users');
+    }
+
     const parsedUser = safeParseJson(localStorage.getItem('user'));
     const parsedAccount = safeParseJson(localStorage.getItem('demo_customer_account'));
     const parsedBranding = safeParseJson(localStorage.getItem('demo_branding'));
-    const parsedCustomers = safeParseJson(localStorage.getItem('demo_customers'));
+    const parsedCustomers = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_customers'));
     const parsedTransactions = safeParseJson(localStorage.getItem('demo_wallet_transactions'));
     const parsedPricing = safeParseJson(localStorage.getItem('demo_message_pricing'));
     const parsedLeads = safeParseJson(localStorage.getItem('demo_leads'));
@@ -102,7 +137,7 @@ const useAppStore = create((set) => {
     const parsedExtractedBusinesses = safeParseJson(localStorage.getItem('demo_extracted_businesses'));
     const parsedScraperExecutions = safeParseJson(localStorage.getItem('demo_scraper_executions'));
     const parsedMetaOnboarding = safeParseJson(localStorage.getItem('demo_meta_tech_partner'));
-    const parsedUsers = safeParseJson(localStorage.getItem('demo_users'));
+    const parsedUsers = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_users'));
     const parsedNotifications = safeParseJson(localStorage.getItem('demo_notifications'));
     const parsedLeadSourcesByCustomer = safeParseJson(localStorage.getItem('demo_lead_sources_by_customer'));
     const parsedMetaAdsByCustomer = safeParseJson(localStorage.getItem('demo_meta_ads_by_customer'));
@@ -123,17 +158,19 @@ const useAppStore = create((set) => {
                   }
         );
 
-    const initialCustomers = (Array.isArray(parsedCustomers) && parsedCustomers.length > 0
-        ? parsedCustomers
-        : mockCustomerAccounts).map((c) => ({
-            reservedBalance: 0,
-            autoRechargeEnabled: c.id === 'cust-001',
-            autoRechargeThreshold: 100,
-            autoRechargeAmount: 250,
-            monthlySpendCap: c.planTier === 'Enterprise' ? 2000 : 1000,
-            autoPauseOnZeroBalance: true,
-            ...c,
-        }));
+    const initialCustomers = apiEnabled
+        ? []
+        : (Array.isArray(parsedCustomers) && parsedCustomers.length > 0
+            ? parsedCustomers
+            : mockCustomerAccounts).map((c) => ({
+                reservedBalance: 0,
+                autoRechargeEnabled: c.id === 'cust-001',
+                autoRechargeThreshold: 100,
+                autoRechargeAmount: 250,
+                monthlySpendCap: c.planTier === 'Enterprise' ? 2000 : 1000,
+                autoPauseOnZeroBalance: true,
+                ...c,
+            }));
     const initialTransactions = Array.isArray(parsedTransactions) && parsedTransactions.length > 0
         ? parsedTransactions
         : mockWalletTransactions;
@@ -155,9 +192,11 @@ const useAppStore = create((set) => {
               acc[c.id] = c.id === 'cust-001' ? initialLeadSources : buildDefaultSourcesForTenant(c.id);
               return acc;
           }, {});
-    const initialUsers = Array.isArray(parsedUsers) && parsedUsers.length > 0
-        ? parsedUsers
-        : mockUsers;
+    const initialUsers = apiEnabled
+        ? []
+        : (Array.isArray(parsedUsers) && parsedUsers.length > 0
+            ? parsedUsers
+            : mockUsers);
     const initialNotifications = Array.isArray(parsedNotifications) && parsedNotifications.length > 0
         ? parsedNotifications
         : mockNotifications;
@@ -287,7 +326,40 @@ const useAppStore = create((set) => {
             });
         },
 
-        addCustomer: (customerData) => {
+        fetchCustomers: async () => {
+            if (!isApiAuthEnabled()) return get().customers;
+            const roleKey = normalizeRoleKey(get().role);
+            if (roleKey === 'SUPER_ADMIN') {
+                const res = await api.get('/customers?limit=100');
+                const normalized = Array.isArray(res?.data) ? res.data.map(normalizeApiCustomer) : [];
+                set({ customers: normalized });
+                return normalized;
+            }
+            const res = await api.get('/customers/current');
+            const current = res?.data ? [normalizeApiCustomer(res.data)] : [];
+            set({ customers: current });
+            return current;
+        },
+
+        addCustomer: async (customerData) => {
+            if (isApiAuthEnabled()) {
+                const res = await api.post('/customers', {
+                    companyName: customerData.companyName,
+                    contactPerson: customerData.contactPerson,
+                    email: customerData.email,
+                    phone: customerData.phone,
+                    country: customerData.country || 'Global',
+                    industry: customerData.industry || 'General Business',
+                    assignedSoftware: customerData.assignedSoftware,
+                    planTier: customerData.planTier || 'Starter',
+                    activeSeats: Number(customerData.activeSeats) || 1,
+                    monthlyQuota: Number(customerData.monthlyQuotaCount ?? customerData.monthlyQuota) || 1000,
+                });
+                const created = normalizeApiCustomer(res?.data);
+                set((state) => ({ customers: [created, ...state.customers] }));
+                return created;
+            }
+
             let created = null;
             set((state) => {
                 const nextIndex = state.customers.length + 1;
@@ -342,7 +414,30 @@ const useAppStore = create((set) => {
             return created;
         },
 
-        updateCustomer: (id, updates) => {
+        updateCustomer: async (id, updates) => {
+            if (isApiAuthEnabled()) {
+                const res = await api.patch(`/customers/${id}`, {
+                    ...(updates.companyName !== undefined ? { companyName: updates.companyName } : {}),
+                    ...(updates.contactPerson !== undefined ? { contactPerson: updates.contactPerson } : {}),
+                    ...(updates.email !== undefined ? { email: updates.email } : {}),
+                    ...(updates.phone !== undefined ? { phone: updates.phone } : {}),
+                    ...(updates.country !== undefined ? { country: updates.country } : {}),
+                    ...(updates.industry !== undefined ? { industry: updates.industry } : {}),
+                    ...(updates.assignedSoftware !== undefined ? { assignedSoftware: updates.assignedSoftware } : {}),
+                    ...(updates.planTier !== undefined ? { planTier: updates.planTier } : {}),
+                    ...(updates.activeSeats !== undefined ? { activeSeats: Number(updates.activeSeats) } : {}),
+                    ...(updates.monthlyQuotaCount !== undefined
+                        ? { monthlyQuota: Number(updates.monthlyQuotaCount) }
+                        : {}),
+                });
+                const updated = normalizeApiCustomer(res?.data);
+                set((state) => ({
+                    customers: state.customers.map((c) => (c.id === id ? updated : c)),
+                    selectedAccount: state.selectedAccount?.id === id ? updated : state.selectedAccount,
+                }));
+                return updated;
+            }
+
             set((state) => {
                 const nextCustomers = state.customers.map((cust) => {
                     if (cust.id !== id) return cust;
@@ -368,7 +463,17 @@ const useAppStore = create((set) => {
             });
         },
 
-        setCustomerStatus: (id, status) => {
+        setCustomerStatus: async (id, status) => {
+            if (isApiAuthEnabled()) {
+                const res = await api.patch(`/customers/${id}/status`, { status });
+                const updated = normalizeApiCustomer(res?.data);
+                set((state) => ({
+                    customers: state.customers.map((c) => (c.id === id ? updated : c)),
+                    selectedAccount: state.selectedAccount?.id === id ? updated : state.selectedAccount,
+                }));
+                return updated;
+            }
+
             set((state) => {
                 const nextCustomers = state.customers.map((cust) => {
                     if (cust.id !== id) return cust;
@@ -398,7 +503,19 @@ const useAppStore = create((set) => {
             });
         },
 
-        updateCustomerReselling: (id, resellingUpdates) => {
+        updateCustomerReselling: async (id, resellingUpdates) => {
+            if (isApiAuthEnabled()) {
+                const res = await api.patch(`/customers/${id}/reselling`, {
+                    resellingConfig: resellingUpdates,
+                });
+                const updated = normalizeApiCustomer(res?.data);
+                set((state) => ({
+                    customers: state.customers.map((c) => (c.id === id ? updated : c)),
+                    selectedAccount: state.selectedAccount?.id === id ? updated : state.selectedAccount,
+                }));
+                return updated;
+            }
+
             set((state) => {
                 const nextCustomers = state.customers.map((cust) => {
                     if (cust.id !== id) return cust;
@@ -1532,8 +1649,32 @@ const useAppStore = create((set) => {
             });
         },
 
+        fetchUsers: async () => {
+            if (!isApiAuthEnabled()) return get().users;
+            const res = await api.get('/users?limit=100');
+            const normalized = Array.isArray(res?.data) ? res.data.map(normalizeApiUser) : [];
+            set({ users: normalized });
+            return normalized;
+        },
+
         // Persisted Team Users CRUD (Users.jsx)
-        addUser: (userData) => {
+        addUser: async (userData) => {
+            if (isApiAuthEnabled()) {
+                const res = await api.post('/users', {
+                    name: String(userData.name || '').trim(),
+                    email: String(userData.email || '').trim().toLowerCase(),
+                    password: userData.password,
+                    role: userData.role || 'AGENT',
+                    ...(userData.customerId && userData.customerId !== 'platform'
+                        ? { customerId: userData.customerId }
+                        : {}),
+                    country: userData.country || 'Global',
+                });
+                const created = normalizeApiUser(res?.data);
+                set((state) => ({ users: [created, ...state.users] }));
+                return created;
+            }
+
             let created = null;
             set((state) => {
                 const nextId = `usr-${Date.now().toString().slice(-4)}`;
@@ -1553,7 +1694,20 @@ const useAppStore = create((set) => {
             return created;
         },
 
-        updateUserRecord: (userId, updates) => {
+        updateUserRecord: async (userId, updates) => {
+            if (isApiAuthEnabled()) {
+                const res = await api.patch(`/users/${userId}`, {
+                    ...(updates.name !== undefined ? { name: updates.name } : {}),
+                    ...(updates.role !== undefined ? { role: updates.role } : {}),
+                    ...(updates.country !== undefined ? { country: updates.country } : {}),
+                });
+                const updated = normalizeApiUser(res?.data);
+                set((state) => ({
+                    users: state.users.map((u) => (u.id === userId ? updated : u)),
+                }));
+                return updated;
+            }
+
             set((state) => {
                 const nextUsers = state.users.map((u) => (u.id === userId ? { ...u, ...updates } : u));
                 localStorage.setItem('demo_users', JSON.stringify(nextUsers));
@@ -1561,7 +1715,18 @@ const useAppStore = create((set) => {
             });
         },
 
-        toggleUserStatus: (userId) => {
+        toggleUserStatus: async (userId) => {
+            if (isApiAuthEnabled()) {
+                const existing = get().users.find((u) => u.id === userId);
+                const nextStatus = existing?.status === 'Active' ? 'Inactive' : 'Active';
+                const res = await api.patch(`/users/${userId}/status`, { status: nextStatus });
+                const updated = normalizeApiUser(res?.data);
+                set((state) => ({
+                    users: state.users.map((u) => (u.id === userId ? updated : u)),
+                }));
+                return updated;
+            }
+
             set((state) => {
                 const nextUsers = state.users.map((u) =>
                     u.id === userId ? { ...u, status: u.status === 'Active' ? 'Inactive' : 'Active' } : u

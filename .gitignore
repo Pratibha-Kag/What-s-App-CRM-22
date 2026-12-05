@@ -55,3 +55,4 @@ coverage/
 *.sqlite3
 *.db
 *.sql
+!whatsappcrm-backend/prisma/migrations/**/*.sql

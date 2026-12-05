@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { UserCog, Mail, ShieldCheck, AlertCircle, Plus, X, Building2, Edit3, Power, ChevronDown, Lock } from 'lucide-react';
 import useAppStore, { normalizeRoleKey } from '../store/useStore';
+import { isApiAuthEnabled } from '../services/api';
 import { resolveScopedCustomerId } from '../lib/crmUtils';
 import { toast } from '../components/ui/Toast';
 
@@ -93,6 +94,8 @@ const Users = () => {
         selectedAccount,
         customers,
         users = [],
+        fetchUsers,
+        fetchCustomers,
         addUser,
         updateUserRecord,
         toggleUserStatus,
@@ -101,6 +104,17 @@ const Users = () => {
     const isSuperAdmin = roleKey === 'SUPER_ADMIN';
     const isCustomerAdmin = ['ADMIN', 'CUSTOMER_ADMIN'].includes(roleKey);
     const canView = isSuperAdmin || isCustomerAdmin;
+
+    useEffect(() => {
+        if (canView && isApiAuthEnabled()) {
+            fetchUsers().catch((err) => {
+                toast.error(err?.message || 'Failed to load users from server.');
+            });
+            if (isSuperAdmin) {
+                fetchCustomers().catch(() => {});
+            }
+        }
+    }, [canView, isSuperAdmin, fetchUsers, fetchCustomers]);
 
     const activeCustomerId = resolveScopedCustomerId(role, selectedAccount, 'cust-001', user);
 
@@ -121,7 +135,7 @@ const Users = () => {
         return match?.companyName || 'Workspace';
     };
 
-    const handleAddSubmit = (e) => {
+    const handleAddSubmit = async (e) => {
         e.preventDefault();
         setIsSubmitting(true);
         const assignedRole = isCustomerAdmin ? 'AGENT' : (formData.role === 'ADMIN' ? 'ADMIN' : 'AGENT');
@@ -129,36 +143,42 @@ const Users = () => {
             ? activeCustomerId
             : (formData.customerId || activeCustomerId);
 
-        if (editingUser) {
-            updateUserRecord(editingUser.id, {
-                name: formData.name.trim(),
-                email: formData.email.trim().toLowerCase(),
-                role: assignedRole,
-                customerId: assignedCustomerId,
-            });
-            toast.success('Updated user details!');
-        } else {
-            addUser({
-                name: formData.name.trim(),
-                email: formData.email.trim().toLowerCase(),
-                role: assignedRole,
-                status: 'Active',
-                country: 'Global',
-                customerId: assignedCustomerId,
-            });
-            toast.success(isCustomerAdmin ? 'Agent added to workspace!' : 'User added successfully!');
-        }
+        try {
+            if (editingUser) {
+                await updateUserRecord(editingUser.id, {
+                    name: formData.name.trim(),
+                    email: formData.email.trim().toLowerCase(),
+                    role: assignedRole,
+                    customerId: assignedCustomerId,
+                });
+                toast.success('Updated user details!');
+            } else {
+                await addUser({
+                    name: formData.name.trim(),
+                    email: formData.email.trim().toLowerCase(),
+                    password: formData.password,
+                    role: assignedRole,
+                    status: 'Active',
+                    country: 'Global',
+                    customerId: assignedCustomerId,
+                });
+                toast.success(isCustomerAdmin ? 'Agent added to workspace!' : 'User added successfully!');
+            }
 
-        setIsSubmitting(false);
-        setIsAddModalOpen(false);
-        setEditingUser(null);
-        setFormData({
-            name: '',
-            email: '',
-            password: '',
-            role: 'AGENT',
-            customerId: activeCustomerId,
-        });
+            setIsAddModalOpen(false);
+            setEditingUser(null);
+            setFormData({
+                name: '',
+                email: '',
+                password: '',
+                role: 'AGENT',
+                customerId: activeCustomerId,
+            });
+        } catch (err) {
+            toast.error(err?.message || 'Failed to save user.');
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     if (!canView) {
