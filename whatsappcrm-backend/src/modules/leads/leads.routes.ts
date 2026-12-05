@@ -1,0 +1,54 @@
+import { Router } from 'express';
+import { DASHBOARD_TIERS } from '../../common/constants/roles';
+import { asyncHandler } from '../../common/utils/asyncHandler';
+import { getPrismaClient } from '../../config/database';
+import { getEnv, type AppEnv } from '../../config/env';
+import { createAuthenticateJwt } from '../../middleware/authenticateJwt';
+import { enforceTenantScope } from '../../middleware/enforceTenantScope';
+import { requireDashboardTiers } from '../../middleware/requireRoles';
+import { LeadsController } from './leads.controller';
+import { LeadsService } from './leads.service';
+
+export interface CreateLeadsRouterOptions {
+  env?: AppEnv;
+  leadsService?: LeadsService;
+}
+
+export function createLeadsRouter(options: CreateLeadsRouterOptions = {}): Router {
+  const env = options.env ?? getEnv();
+  const leadsService = options.leadsService ?? new LeadsService(getPrismaClient);
+  const controller = new LeadsController(leadsService);
+  const authenticate = createAuthenticateJwt(env);
+
+  const router = Router();
+  router.use(authenticate, enforceTenantScope());
+
+  router.get(
+    '/export',
+    requireDashboardTiers(DASHBOARD_TIERS.SUPER_ADMIN, DASHBOARD_TIERS.CUSTOMER_ADMIN),
+    asyncHandler(controller.exportCsv)
+  );
+
+  router.get('/', asyncHandler(controller.list));
+  router.post('/', asyncHandler(controller.create));
+  router.patch('/:id', asyncHandler(controller.update));
+  router.post('/:id/notes', asyncHandler(controller.addNote));
+
+  router.patch(
+    '/:id/assign',
+    requireDashboardTiers(DASHBOARD_TIERS.SUPER_ADMIN, DASHBOARD_TIERS.CUSTOMER_ADMIN),
+    asyncHandler(controller.assign)
+  );
+  router.post(
+    '/:id/merge',
+    requireDashboardTiers(DASHBOARD_TIERS.SUPER_ADMIN, DASHBOARD_TIERS.CUSTOMER_ADMIN),
+    asyncHandler(controller.merge)
+  );
+  router.delete(
+    '/:id',
+    requireDashboardTiers(DASHBOARD_TIERS.SUPER_ADMIN, DASHBOARD_TIERS.CUSTOMER_ADMIN),
+    asyncHandler(controller.remove)
+  );
+
+  return router;
+}

@@ -20,6 +20,8 @@ export function buildOpenApiSpec(env: Pick<AppEnv, 'PORT' | 'API_PREFIX'>) {
       { name: 'Auth', description: 'JWT login, HttpOnly refresh token rotation, and profile management' },
       { name: 'Customers', description: 'Tenant workspace management (Super Admin & Customer Admin)' },
       { name: 'Users', description: 'Tenant-scoped user and agent management' },
+      { name: 'Leads', description: 'Tenant-scoped lead management, assignment, merge, and CSV export' },
+      { name: 'Contacts', description: 'Tenant-scoped contact directory and CSV export' },
     ],
     components: {
       securitySchemes: {
@@ -202,6 +204,42 @@ export function buildOpenApiSpec(env: Pick<AppEnv, 'PORT' | 'API_PREFIX'>) {
           security: [{ bearerAuth: [] }],
           summary: 'Create tenant user or agent',
           responses: { '201': { description: 'User created' } },
+        },
+      },
+      [`${env.API_PREFIX}/leads`]: {
+        get: {
+          tags: ['Leads'],
+          security: [{ bearerAuth: [] }],
+          summary: 'List tenant-scoped leads',
+          responses: { '200': { description: 'Paginated leads' } },
+        },
+        post: {
+          tags: ['Leads'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Create lead',
+          responses: { '201': { description: 'Lead created' } },
+        },
+      },
+      [`${env.API_PREFIX}/leads/export`]: {
+        get: {
+          tags: ['Leads'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Export leads CSV (Admin/Super Admin only)',
+          responses: { '200': { description: 'CSV export' }, '403': { description: 'Forbidden' } },
+        },
+      },
+      [`${env.API_PREFIX}/contacts`]: {
+        get: {
+          tags: ['Contacts'],
+          security: [{ bearerAuth: [] }],
+          summary: 'List tenant-scoped contacts',
+          responses: { '200': { description: 'Paginated contacts' } },
+        },
+        post: {
+          tags: ['Contacts'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Create contact',
+          responses: { '201': { description: 'Contact created' } },
         },
       },
     },

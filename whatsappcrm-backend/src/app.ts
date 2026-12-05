@@ -8,7 +8,9 @@ import { createHttpLogger, createLogger } from './config/logger';
 import { buildOpenApiSpec } from './config/swagger';
 import { createErrorHandler, notFoundHandler } from './middleware/errorHandler';
 import type { AuthService } from './modules/auth/auth.service';
+import type { ContactsService } from './modules/contacts/contacts.service';
 import type { CustomersService } from './modules/customers/customers.service';
+import type { LeadsService } from './modules/leads/leads.service';
 import type { UsersService } from './modules/users/users.service';
 import { createHealthRouter, type ReadinessChecker } from './routes/health.routes';
 import { createApiV1Router } from './routes/index';
@@ -19,6 +21,8 @@ export interface CreateAppOptions {
   authService?: AuthService;
   customersService?: CustomersService;
   usersService?: UsersService;
+  leadsService?: LeadsService;
+  contactsService?: ContactsService;
   registerTestRoutes?: (app: Express) => void;
 }
 
@@ -57,6 +61,8 @@ export function createApp(options: CreateAppOptions = {}): Express {
       authService: options.authService,
       customersService: options.customersService,
       usersService: options.usersService,
+      leadsService: options.leadsService,
+      contactsService: options.contactsService,
     })
   );
 
