@@ -17,7 +17,19 @@ export function buildOpenApiSpec(env: Pick<AppEnv, 'PORT' | 'API_PREFIX'>) {
     ],
     tags: [
       { name: 'System', description: 'Liveness, readiness, and API metadata endpoints' },
+      { name: 'Auth', description: 'JWT login, HttpOnly refresh token rotation, and profile management' },
+      { name: 'Customers', description: 'Tenant workspace management (Super Admin & Customer Admin)' },
+      { name: 'Users', description: 'Tenant-scoped user and agent management' },
     ],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+        },
+      },
+    },
     paths: {
       '/health': {
         get: {
@@ -109,6 +121,87 @@ export function buildOpenApiSpec(env: Pick<AppEnv, 'PORT' | 'API_PREFIX'>) {
               description: 'API version metadata',
             },
           },
+        },
+      },
+      [`${env.API_PREFIX}/auth/login`]: {
+        post: {
+          tags: ['Auth'],
+          summary: 'Authenticate user and issue JWT + HttpOnly refresh cookie',
+          responses: { '200': { description: 'Authenticated' }, '401': { description: 'Invalid credentials' } },
+        },
+      },
+      [`${env.API_PREFIX}/auth/refresh`]: {
+        post: {
+          tags: ['Auth'],
+          summary: 'Rotate HttpOnly refresh token and issue new access token',
+          responses: { '200': { description: 'Token rotated' }, '401': { description: 'Invalid or reused token' } },
+        },
+      },
+      [`${env.API_PREFIX}/auth/logout`]: {
+        post: {
+          tags: ['Auth'],
+          summary: 'Revoke refresh token and clear cookie',
+          responses: { '200': { description: 'Logged out' } },
+        },
+      },
+      [`${env.API_PREFIX}/auth/me`]: {
+        get: {
+          tags: ['Auth'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Get authenticated user profile',
+          responses: { '200': { description: 'Authenticated user profile' }, '401': { description: 'Unauthorized' } },
+        },
+      },
+      [`${env.API_PREFIX}/auth/profile`]: {
+        patch: {
+          tags: ['Auth'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Update own profile fields',
+          responses: { '200': { description: 'Profile updated' }, '400': { description: 'Validation error' } },
+        },
+      },
+      [`${env.API_PREFIX}/auth/change-password`]: {
+        post: {
+          tags: ['Auth'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Change own password and revoke active refresh sessions',
+          responses: { '200': { description: 'Password changed' }, '401': { description: 'Incorrect current password' } },
+        },
+      },
+      [`${env.API_PREFIX}/customers`]: {
+        get: {
+          tags: ['Customers'],
+          security: [{ bearerAuth: [] }],
+          summary: 'List customer workspaces (SUPER_ADMIN)',
+          responses: { '200': { description: 'Paginated customers' }, '403': { description: 'Forbidden' } },
+        },
+        post: {
+          tags: ['Customers'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Create customer workspace (SUPER_ADMIN)',
+          responses: { '201': { description: 'Customer created' } },
+        },
+      },
+      [`${env.API_PREFIX}/customers/current`]: {
+        get: {
+          tags: ['Customers'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Get current tenant workspace (CUSTOMER_ADMIN/ADMIN)',
+          responses: { '200': { description: 'Current workspace' } },
+        },
+      },
+      [`${env.API_PREFIX}/users`]: {
+        get: {
+          tags: ['Users'],
+          security: [{ bearerAuth: [] }],
+          summary: 'List tenant-scoped users',
+          responses: { '200': { description: 'Paginated users' } },
+        },
+        post: {
+          tags: ['Users'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Create tenant user or agent',
+          responses: { '201': { description: 'User created' } },
         },
       },
     },

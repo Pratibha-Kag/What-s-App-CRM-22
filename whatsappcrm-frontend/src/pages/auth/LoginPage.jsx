@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { useNavigate, Link } from 'react-router-dom'
 import { mockCustomerAccounts, mockDemoCredentials, mockUsers } from '../../mock/mockData'
+import api, { isApiAuthEnabled, setAccessToken } from '../../services/api'
 import useAppStore, { PLATFORM_ACCOUNT, ROLE_MAP, getRolePath } from '../../store/useStore'
 import { toast } from '../../components/ui/Toast'
 import { DEFAULT_BRANDING, getContrastTextColor, isValidHexColor } from '../../lib/brandingUtils'
@@ -149,10 +150,59 @@ const LoginPage = () => {
 
         setIsLoading(true)
         try {
-            // Simulated frontend authentication delay (no backend/API)
+            const normalizedEmail = email.trim().toLowerCase()
+
+            if (isApiAuthEnabled()) {
+                const response = await api.post('/auth/login', {
+                    email: normalizedEmail,
+                    password,
+                })
+                const { accessToken, user: backendUser } = response?.data || {}
+                if (!accessToken || !backendUser) {
+                    throw new Error('Invalid login response from server')
+                }
+
+                setAccessToken(accessToken)
+                const roleKey = backendUser.role
+                const assignedAccount =
+                    roleKey === 'SUPER_ADMIN' || !backendUser.customer
+                        ? PLATFORM_ACCOUNT
+                        : {
+                              id: backendUser.customer.id,
+                              companyName: backendUser.customer.companyName,
+                              planTier: backendUser.customer.planTier,
+                              status: backendUser.customer.status,
+                              country: backendUser.country || 'Global',
+                          }
+
+                const sessionUser = {
+                    id: backendUser.id,
+                    name: backendUser.name,
+                    email: backendUser.email,
+                    role: roleKey,
+                    status: backendUser.status || 'Active',
+                    country: backendUser.country || assignedAccount.country || 'Global',
+                    accountId: assignedAccount.id,
+                    companyName: assignedAccount.companyName,
+                }
+
+                const frontendRole = ROLE_MAP[roleKey] || roleKey
+                const targetPath = `/${getRolePath(roleKey)}/dashboard`
+
+                setFeedback({
+                    type: 'success',
+                    message: `Signed in as ${sessionUser.name} (${frontendRole}). Redirecting...`,
+                })
+                toast.success(`Welcome, ${sessionUser.name}`)
+
+                login(roleKey, sessionUser, assignedAccount)
+                navigate(targetPath, { replace: true })
+                return
+            }
+
+            // Simulated frontend authentication delay (fallback when VITE_USE_API_AUTH !== 'true')
             await new Promise((resolve) => setTimeout(resolve, 350))
 
-            const normalizedEmail = email.trim().toLowerCase()
             const matchedCred = mockDemoCredentials.find(
                 (cred) => cred.email.toLowerCase() === normalizedEmail
             )
@@ -183,8 +233,8 @@ const LoginPage = () => {
                 normalizedEmail,
                 matchedCred.name
             )
-        } catch {
-            const msg = 'Login failed. Please check your credentials.'
+        } catch (err) {
+            const msg = err?.message || 'Login failed. Please check your credentials.'
             setFeedback({ type: 'error', message: msg })
             toast.error(msg)
         } finally {

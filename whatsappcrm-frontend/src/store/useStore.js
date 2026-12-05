@@ -23,6 +23,7 @@ import {
 } from '../mock/mockData'
 import { DEFAULT_BRANDING, applyBrandingCssVars } from '../lib/brandingUtils'
 import { normalizePhoneToE164, detectDuplicateLead } from '../lib/crmUtils'
+import api, { clearAccessToken, isApiAuthEnabled } from '../services/api'
 
 // Maps backend/mock role enum -> frontend display role string (strict 3 active roles)
 export const ROLE_MAP = {
@@ -2346,6 +2347,10 @@ const useAppStore = create((set) => {
         },
 
         logout: () => {
+            if (isApiAuthEnabled()) {
+                api.post('/auth/logout').catch(() => {})
+            }
+            clearAccessToken();
             localStorage.removeItem('token');
             localStorage.removeItem('refreshToken');
             localStorage.removeItem('user');
