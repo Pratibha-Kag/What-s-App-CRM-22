@@ -27,9 +27,27 @@ export const envSchema = z.object({
   DATABASE_URL: z.string().trim().min(1).optional(),
   JWT_ACCESS_SECRET: z.string().trim().min(32).optional(),
   JWT_REFRESH_SECRET: z.string().trim().min(32).optional(),
+  JWT_ACCESS_EXPIRES_IN: z.string().trim().min(1).default('15m'),
+  JWT_REFRESH_EXPIRES_IN: z.string().trim().min(1).default('7d'),
+  JWT_REFRESH_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
+
+export interface AuthSecrets {
+  accessSecret: string;
+  refreshSecret: string;
+}
+
+export function getAuthSecrets(env: AppEnv = getEnv()): AuthSecrets {
+  if (!env.JWT_ACCESS_SECRET || !env.JWT_REFRESH_SECRET) {
+    throw new Error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET (min 32 chars each) must be configured.');
+  }
+  return {
+    accessSecret: env.JWT_ACCESS_SECRET,
+    refreshSecret: env.JWT_REFRESH_SECRET,
+  };
+}
 
 export function parseEnv(rawEnv: NodeJS.ProcessEnv): AppEnv {
   return envSchema.parse(rawEnv);
