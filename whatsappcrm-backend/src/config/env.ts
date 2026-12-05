@@ -34,6 +34,7 @@ export const envSchema = z.object({
   ENCRYPTION_KEY: z.string().trim().min(32).optional(),
   META_APP_SECRET: z.string().trim().min(16).optional(),
   META_WEBHOOK_VERIFY_TOKEN: z.string().trim().min(8).optional(),
+  GOOGLE_PLACES_API_KEY: z.string().trim().min(10).optional(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

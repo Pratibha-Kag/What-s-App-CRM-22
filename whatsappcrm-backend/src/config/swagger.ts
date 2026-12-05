@@ -28,6 +28,11 @@ export function buildOpenApiSpec(env: Pick<AppEnv, 'PORT' | 'API_PREFIX'>) {
       { name: 'Webhooks', description: 'Meta WhatsApp webhook challenge and signed inbound events' },
       { name: 'Notifications', description: 'Role and tenant-scoped notification inbox' },
       { name: 'Settings', description: 'Platform branding and configuration' },
+      { name: 'Inbox', description: 'Tenant-scoped conversations and messages' },
+      { name: 'Templates', description: 'WhatsApp message templates management' },
+      { name: 'Campaigns', description: 'Audiences and WhatsApp broadcast campaigns' },
+      { name: 'Operations', description: 'Automations, appointments, payment invoices, and reports' },
+      { name: 'Integrations', description: 'AI Agent, Lead Sources, Meta Ads, External CRMs, Google, and Instagram' },
     ],
     components: {
       securitySchemes: {
@@ -352,6 +357,105 @@ export function buildOpenApiSpec(env: Pick<AppEnv, 'PORT' | 'API_PREFIX'>) {
           summary: 'Update platform branding (SUPER_ADMIN only)',
           responses: { '200': { description: 'Branding updated' }, '403': { description: 'Forbidden' } },
         },
+      },
+      [`${env.API_PREFIX}/conversations`]: {
+        get: {
+          tags: ['Inbox'],
+          security: [{ bearerAuth: [] }],
+          summary: 'List tenant-scoped conversations',
+          responses: { '200': { description: 'Paginated conversations' } },
+        },
+      },
+      [`${env.API_PREFIX}/conversations/{id}/messages`]: {
+        get: {
+          tags: ['Inbox'],
+          security: [{ bearerAuth: [] }],
+          summary: 'List messages in conversation',
+          responses: { '200': { description: 'Paginated messages' } },
+        },
+        post: {
+          tags: ['Inbox'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Send message or internal note',
+          responses: { '201': { description: 'Message queued/created' } },
+        },
+      },
+      [`${env.API_PREFIX}/templates`]: {
+        get: {
+          tags: ['Templates'],
+          security: [{ bearerAuth: [] }],
+          summary: 'List WhatsApp templates',
+          responses: { '200': { description: 'Paginated templates' } },
+        },
+        post: {
+          tags: ['Templates'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Create WhatsApp template',
+          responses: { '201': { description: 'Template created' } },
+        },
+      },
+      [`${env.API_PREFIX}/campaigns`]: {
+        get: {
+          tags: ['Campaigns'],
+          security: [{ bearerAuth: [] }],
+          summary: 'List campaigns',
+          responses: { '200': { description: 'Paginated campaigns' } },
+        },
+        post: {
+          tags: ['Campaigns'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Create campaign',
+          responses: { '201': { description: 'Campaign created' } },
+        },
+      },
+      [`${env.API_PREFIX}/audiences/import-csv`]: {
+        post: {
+          tags: ['Campaigns'],
+          security: [{ bearerAuth: [] }],
+          summary: 'Import audience contacts into group',
+          responses: { '201': { description: 'Contacts imported' } },
+        },
+      },
+      [`${env.API_PREFIX}/automations`]: {
+        get: { tags: ['Operations'], security: [{ bearerAuth: [] }], summary: 'List automations', responses: { '200': { description: 'OK' } } },
+        post: { tags: ['Operations'], security: [{ bearerAuth: [] }], summary: 'Create automation', responses: { '201': { description: 'Created' } } },
+      },
+      [`${env.API_PREFIX}/appointments`]: {
+        get: { tags: ['Operations'], security: [{ bearerAuth: [] }], summary: 'List appointments', responses: { '200': { description: 'OK' } } },
+        post: { tags: ['Operations'], security: [{ bearerAuth: [] }], summary: 'Create appointment', responses: { '201': { description: 'Created' } } },
+      },
+      [`${env.API_PREFIX}/payments`]: {
+        get: { tags: ['Operations'], security: [{ bearerAuth: [] }], summary: 'List payment invoices', responses: { '200': { description: 'OK' } } },
+        post: { tags: ['Operations'], security: [{ bearerAuth: [] }], summary: 'Create payment invoice', responses: { '201': { description: 'Created' } } },
+      },
+      [`${env.API_PREFIX}/reports/agents`]: {
+        get: { tags: ['Operations'], security: [{ bearerAuth: [] }], summary: 'Agent performance report', responses: { '200': { description: 'OK' } } },
+      },
+      [`${env.API_PREFIX}/ai-agent`]: {
+        get: { tags: ['Integrations'], security: [{ bearerAuth: [] }], summary: 'Get AI Sales Agent config and knowledge', responses: { '200': { description: 'OK' } } },
+        put: { tags: ['Integrations'], security: [{ bearerAuth: [] }], summary: 'Update AI Sales Agent config', responses: { '200': { description: 'OK' } } },
+      },
+      [`${env.API_PREFIX}/lead-sources`]: {
+        get: { tags: ['Integrations'], security: [{ bearerAuth: [] }], summary: 'List tenant lead sources', responses: { '200': { description: 'OK' } } },
+      },
+      [`${env.API_PREFIX}/meta-ads`]: {
+        get: { tags: ['Integrations'], security: [{ bearerAuth: [] }], summary: 'Get Meta Ads workspace', responses: { '200': { description: 'OK' } } },
+        put: { tags: ['Integrations'], security: [{ bearerAuth: [] }], summary: 'Update Meta Ads workspace', responses: { '200': { description: 'OK' } } },
+      },
+      [`${env.API_PREFIX}/external-integrations`]: {
+        get: { tags: ['Integrations'], security: [{ bearerAuth: [] }], summary: 'List external integrations', responses: { '200': { description: 'OK' } } },
+        post: { tags: ['Integrations'], security: [{ bearerAuth: [] }], summary: 'Create external integration', responses: { '201': { description: 'Created' } } },
+      },
+      [`${env.API_PREFIX}/instagram/comment-rules`]: {
+        get: { tags: ['Integrations'], security: [{ bearerAuth: [] }], summary: 'List Instagram comment rules', responses: { '200': { description: 'OK' } } },
+        post: { tags: ['Integrations'], security: [{ bearerAuth: [] }], summary: 'Create Instagram comment rule', responses: { '201': { description: 'Created' } } },
+      },
+      [`${env.API_PREFIX}/google-business`]: {
+        get: { tags: ['Integrations'], security: [{ bearerAuth: [] }], summary: 'Get Google Business profile', responses: { '200': { description: 'OK' } } },
+        put: { tags: ['Integrations'], security: [{ bearerAuth: [] }], summary: 'Update Google Business profile', responses: { '200': { description: 'OK' } } },
+      },
+      [`${env.API_PREFIX}/google-places/search`]: {
+        post: { tags: ['Integrations'], security: [{ bearerAuth: [] }], summary: 'Run official Google Places search', responses: { '201': { description: 'Search queued' } } },
       },
     },
   };

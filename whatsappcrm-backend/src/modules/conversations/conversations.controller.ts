@@ -1,0 +1,69 @@
+import type { Request, Response } from 'express';
+import { UnauthorizedError } from '../../common/errors/AppError';
+import { sendSuccess } from '../../common/responses/apiResponse';
+import { paginationQuerySchema } from '../../common/utils/pagination';
+import {
+  conversationIdParamsSchema,
+  listConversationsQuerySchema,
+  messageIdParamsSchema,
+  sendMessageDtoSchema,
+  updateConversationDtoSchema,
+} from './conversations.dto';
+import type {
+  ConversationActorContext,
+  ConversationsService,
+} from './conversations.service';
+
+function getConversationActor(req: Request): ConversationActorContext {
+  if (!req.user) {
+    throw new UnauthorizedError('Authentication required');
+  }
+  return {
+    userId: req.user.userId,
+    role: req.user.role,
+    dashboardTier: req.user.dashboardTier,
+    tenantCustomerId: req.tenantCustomerId ?? null,
+  };
+}
+
+export class ConversationsController {
+  constructor(private readonly conversationsService: ConversationsService) {}
+
+  list = async (req: Request, res: Response): Promise<void> => {
+    const actor = getConversationActor(req);
+    const query = listConversationsQuerySchema.parse(req.query);
+    const result = await this.conversationsService.list(query, actor);
+    sendSuccess(res, result.items, 200, result.meta);
+  };
+
+  update = async (req: Request, res: Response): Promise<void> => {
+    const actor = getConversationActor(req);
+    const { id } = conversationIdParamsSchema.parse(req.params);
+    const dto = updateConversationDtoSchema.parse(req.body);
+    const updated = await this.conversationsService.update(id, dto, actor);
+    sendSuccess(res, updated);
+  };
+
+  listMessages = async (req: Request, res: Response): Promise<void> => {
+    const actor = getConversationActor(req);
+    const { id } = conversationIdParamsSchema.parse(req.params);
+    const query = paginationQuerySchema.parse(req.query);
+    const result = await this.conversationsService.listMessages(id, query, actor);
+    sendSuccess(res, result.items, 200, result.meta);
+  };
+
+  sendMessage = async (req: Request, res: Response): Promise<void> => {
+    const actor = getConversationActor(req);
+    const { id } = conversationIdParamsSchema.parse(req.params);
+    const dto = sendMessageDtoSchema.parse(req.body);
+    const created = await this.conversationsService.sendMessage(id, dto, actor);
+    sendSuccess(res, created, 201);
+  };
+
+  retryMessage = async (req: Request, res: Response): Promise<void> => {
+    const actor = getConversationActor(req);
+    const { id } = messageIdParamsSchema.parse(req.params);
+    const retried = await this.conversationsService.retryMessage(id, actor);
+    sendSuccess(res, retried);
+  };
+}

@@ -7,14 +7,24 @@ import { getEnv, type AppEnv } from './config/env';
 import { createHttpLogger, createLogger } from './config/logger';
 import { buildOpenApiSpec } from './config/swagger';
 import { createErrorHandler, notFoundHandler } from './middleware/errorHandler';
+import type { AiAgentService } from './modules/ai-agent/aiAgent.service';
+import type { AppointmentsService } from './modules/appointments/appointments.service';
 import type { AuthService } from './modules/auth/auth.service';
+import type { AutomationsService } from './modules/automations/automations.service';
 import type { BillingService } from './modules/billing/billing.service';
+import type { CampaignsService } from './modules/campaigns/campaigns.service';
 import type { ChannelsService } from './modules/channels/channels.service';
 import type { ContactsService } from './modules/contacts/contacts.service';
+import type { ConversationsService } from './modules/conversations/conversations.service';
 import type { CustomersService } from './modules/customers/customers.service';
+import type { GoogleService } from './modules/google/google.service';
+import type { IntegrationsService } from './modules/integrations/integrations.service';
 import type { LeadsService } from './modules/leads/leads.service';
 import type { NotificationsService } from './modules/notifications/notifications.service';
+import type { PaymentsService } from './modules/payments/payments.service';
+import type { ReportsService } from './modules/reports/reports.service';
 import type { SettingsService } from './modules/settings/settings.service';
+import type { TemplatesService } from './modules/templates/templates.service';
 import type { UsersService } from './modules/users/users.service';
 import type { WalletService } from './modules/wallet/wallet.service';
 import type { WebhooksService } from './modules/webhooks/webhooks.service';
@@ -35,6 +45,16 @@ export interface CreateAppOptions {
   webhooksService?: WebhooksService;
   notificationsService?: NotificationsService;
   settingsService?: SettingsService;
+  conversationsService?: ConversationsService;
+  templatesService?: TemplatesService;
+  campaignsService?: CampaignsService;
+  automationsService?: AutomationsService;
+  appointmentsService?: AppointmentsService;
+  paymentsService?: PaymentsService;
+  reportsService?: ReportsService;
+  aiAgentService?: AiAgentService;
+  integrationsService?: IntegrationsService;
+  googleService?: GoogleService;
   registerTestRoutes?: (app: Express) => void;
 }
 
@@ -88,6 +108,16 @@ export function createApp(options: CreateAppOptions = {}): Express {
       webhooksService: options.webhooksService,
       notificationsService: options.notificationsService,
       settingsService: options.settingsService,
+      conversationsService: options.conversationsService,
+      templatesService: options.templatesService,
+      campaignsService: options.campaignsService,
+      automationsService: options.automationsService,
+      appointmentsService: options.appointmentsService,
+      paymentsService: options.paymentsService,
+      reportsService: options.reportsService,
+      aiAgentService: options.aiAgentService,
+      integrationsService: options.integrationsService,
+      googleService: options.googleService,
     })
   );
 
