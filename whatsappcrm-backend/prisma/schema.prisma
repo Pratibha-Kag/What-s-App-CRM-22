@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -194,7 +194,7 @@ enum WalletTransactionStatus {
 // ============================================================================
 
 model Customer {
-  id                    String         @id @default(uuid()) @db.Char(36)
+  id                    String         @id @default(uuid()) @db.Uuid
   workspaceCode         String         @unique @db.VarChar(64)
   companyName           String         @db.VarChar(191)
   contactPerson         String         @db.VarChar(191)
@@ -263,7 +263,7 @@ model Customer {
 }
 
 model Role {
-  id            String        @id @default(uuid()) @db.Char(36)
+  id            String        @id @default(uuid()) @db.Uuid
   code          RoleCode      @unique
   dashboardTier DashboardTier
   name          String        @db.VarChar(64)
@@ -276,7 +276,7 @@ model Role {
 }
 
 model Permission {
-  id          String   @id @default(uuid()) @db.Char(36)
+  id          String   @id @default(uuid()) @db.Uuid
   module      String   @db.VarChar(64)
   action      String   @db.VarChar(64)
   description String?  @db.VarChar(255)
@@ -288,9 +288,9 @@ model Permission {
 }
 
 model RolePermission {
-  id           String   @id @default(uuid()) @db.Char(36)
-  roleId       String   @db.Char(36)
-  permissionId String   @db.Char(36)
+  id           String   @id @default(uuid()) @db.Uuid
+  roleId       String   @db.Uuid
+  permissionId String   @db.Uuid
   createdAt    DateTime @default(now())
 
   role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade, onUpdate: Cascade)
@@ -300,9 +300,9 @@ model RolePermission {
 }
 
 model User {
-  id             String     @id @default(uuid()) @db.Char(36)
-  customerId     String?    @db.Char(36)
-  roleId         String     @db.Char(36)
+  id             String     @id @default(uuid()) @db.Uuid
+  customerId     String?    @db.Uuid
+  roleId         String     @db.Uuid
   name           String     @db.VarChar(191)
   email          String     @unique @db.VarChar(191)
   passwordHash   String     @db.VarChar(255)
@@ -332,10 +332,10 @@ model User {
 }
 
 model RefreshToken {
-  id        String    @id @default(uuid()) @db.Char(36)
-  userId    String    @db.Char(36)
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
   tokenHash String    @unique @db.VarChar(191)
-  familyId  String    @db.Char(36)
+  familyId  String    @db.Uuid
   expiresAt DateTime
   revokedAt DateTime?
   ipAddress String?   @db.VarChar(64)
@@ -349,9 +349,9 @@ model RefreshToken {
 }
 
 model AuditLog {
-  id           String   @id @default(uuid()) @db.Char(36)
-  customerId   String?  @db.Char(36)
-  actorUserId  String   @db.Char(36)
+  id           String   @id @default(uuid()) @db.Uuid
+  customerId   String?  @db.Uuid
+  actorUserId  String   @db.Uuid
   action       String   @db.VarChar(128)
   resourceType String   @db.VarChar(64)
   resourceId   String?  @db.VarChar(64)
@@ -373,9 +373,9 @@ model AuditLog {
 // ============================================================================
 
 model Lead {
-  id                 String        @id @default(uuid()) @db.Char(36)
-  customerId         String        @db.Char(36)
-  assignedTo         String?       @db.Char(36)
+  id                 String        @id @default(uuid()) @db.Uuid
+  customerId         String        @db.Uuid
+  assignedTo         String?       @db.Uuid
   legacyCode         Int?
   companyName        String?       @db.VarChar(191)
   name               String        @db.VarChar(191)
@@ -406,10 +406,10 @@ model Lead {
 }
 
 model LeadNote {
-  id         String   @id @default(uuid()) @db.Char(36)
-  customerId String   @db.Char(36)
-  leadId     String   @db.Char(36)
-  userId     String   @db.Char(36)
+  id         String   @id @default(uuid()) @db.Uuid
+  customerId String   @db.Uuid
+  leadId     String   @db.Uuid
+  userId     String   @db.Uuid
   content    String   @db.Text
   createdAt  DateTime @default(now())
 
@@ -421,10 +421,10 @@ model LeadNote {
 }
 
 model Contact {
-  id              String        @id @default(uuid()) @db.Char(36)
-  customerId      String        @db.Char(36)
-  leadId          String?       @db.Char(36)
-  assignedTo      String?       @db.Char(36)
+  id              String        @id @default(uuid()) @db.Uuid
+  customerId      String        @db.Uuid
+  leadId          String?       @db.Uuid
+  assignedTo      String?       @db.Uuid
   companyName     String?       @db.VarChar(191)
   name            String        @db.VarChar(191)
   phone           String        @db.VarChar(32)
@@ -452,9 +452,9 @@ model Contact {
 }
 
 model ContactOrder {
-  id         String   @id @default(uuid()) @db.Char(36)
-  customerId String   @db.Char(36)
-  contactId  String   @db.Char(36)
+  id         String   @id @default(uuid()) @db.Uuid
+  customerId String   @db.Uuid
+  contactId  String   @db.Uuid
   item       String   @db.VarChar(191)
   amount     Decimal  @db.Decimal(12, 4)
   orderDate  DateTime
@@ -472,8 +472,8 @@ model ContactOrder {
 // ============================================================================
 
 model ChannelAccount {
-  id                   String        @id @default(uuid()) @db.Char(36)
-  customerId           String        @db.Char(36)
+  id                   String        @id @default(uuid()) @db.Uuid
+  customerId           String        @db.Uuid
   channelType          ChannelType
   businessName         String        @db.VarChar(191)
   phoneOrUsername      String        @db.VarChar(64)
@@ -495,11 +495,11 @@ model ChannelAccount {
 }
 
 model Conversation {
-  id                 String      @id @default(uuid()) @db.Char(36)
-  customerId         String      @db.Char(36)
-  channelAccountId   String      @db.Char(36)
-  leadId             String?     @db.Char(36)
-  assignedTo         String?     @db.Char(36)
+  id                 String      @id @default(uuid()) @db.Uuid
+  customerId         String      @db.Uuid
+  channelAccountId   String      @db.Uuid
+  leadId             String?     @db.Uuid
+  assignedTo         String?     @db.Uuid
   channel            ChannelType
   externalContactId  String      @db.VarChar(64)
   tags               Json?
@@ -523,10 +523,10 @@ model Conversation {
 }
 
 model Message {
-  id                String            @id @default(uuid()) @db.Char(36)
-  customerId        String            @db.Char(36)
-  conversationId    String            @db.Char(36)
-  senderUserId      String?           @db.Char(36)
+  id                String            @id @default(uuid()) @db.Uuid
+  customerId        String            @db.Uuid
+  conversationId    String            @db.Uuid
+  senderUserId      String?           @db.Uuid
   senderType        MessageSenderType
   externalMessageId String?           @unique @db.VarChar(191)
   messageType       MessageType       @default(text)
@@ -547,8 +547,8 @@ model Message {
 }
 
 model WhatsAppTemplate {
-  id              String           @id @default(uuid()) @db.Char(36)
-  customerId      String           @db.Char(36)
+  id              String           @id @default(uuid()) @db.Uuid
+  customerId      String           @db.Uuid
   metaTemplateId  String?          @db.VarChar(64)
   name            String           @db.VarChar(128)
   title           String           @db.VarChar(191)
@@ -579,8 +579,8 @@ model WhatsAppTemplate {
 // ============================================================================
 
 model AudienceGroup {
-  id         String   @id @default(uuid()) @db.Char(36)
-  customerId String   @db.Char(36)
+  id         String   @id @default(uuid()) @db.Uuid
+  customerId String   @db.Uuid
   name       String   @db.VarChar(128)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -592,9 +592,9 @@ model AudienceGroup {
 }
 
 model AudienceContact {
-  id           String   @id @default(uuid()) @db.Char(36)
-  customerId   String   @db.Char(36)
-  groupId      String?  @db.Char(36)
+  id           String   @id @default(uuid()) @db.Uuid
+  customerId   String   @db.Uuid
+  groupId      String?  @db.Uuid
   name         String   @db.VarChar(191)
   phone        String   @db.VarChar(32)
   dob          String?  @db.VarChar(32)
@@ -613,9 +613,9 @@ model AudienceContact {
 }
 
 model Campaign {
-  id                String         @id @default(uuid()) @db.Char(36)
-  customerId        String         @db.Char(36)
-  templateId        String?        @db.Char(36)
+  id                String         @id @default(uuid()) @db.Uuid
+  customerId        String         @db.Uuid
+  templateId        String?        @db.Uuid
   channel           ChannelType    @default(WhatsApp)
   name              String         @db.VarChar(191)
   description       String?        @db.Text
@@ -643,10 +643,10 @@ model Campaign {
 }
 
 model CampaignRecipient {
-  id                String          @id @default(uuid()) @db.Char(36)
-  customerId        String          @db.Char(36)
-  campaignId        String          @db.Char(36)
-  audienceContactId String?         @db.Char(36)
+  id                String          @id @default(uuid()) @db.Uuid
+  customerId        String          @db.Uuid
+  campaignId        String          @db.Uuid
+  audienceContactId String?         @db.Uuid
   name              String          @db.VarChar(191)
   phone             String          @db.VarChar(32)
   status            RecipientStatus @default(Pending)
@@ -665,9 +665,9 @@ model CampaignRecipient {
 }
 
 model Automation {
-  id               String                @id @default(uuid()) @db.Char(36)
-  customerId       String                @db.Char(36)
-  templateId       String?               @db.Char(36)
+  id               String                @id @default(uuid()) @db.Uuid
+  customerId       String                @db.Uuid
+  templateId       String?               @db.Uuid
   name             String                @db.VarChar(191)
   description      String?               @db.Text
   type             String                @db.VarChar(64)
@@ -691,9 +691,9 @@ model Automation {
 }
 
 model AutomationExecution {
-  id             String          @id @default(uuid()) @db.Char(36)
-  customerId     String          @db.Char(36)
-  automationId   String          @db.Char(36)
+  id             String          @id @default(uuid()) @db.Uuid
+  customerId     String          @db.Uuid
+  automationId   String          @db.Uuid
   recipientName  String          @db.VarChar(191)
   recipientPhone String          @db.VarChar(32)
   status         ExecutionStatus
@@ -710,9 +710,9 @@ model AutomationExecution {
 }
 
 model FestivalCampaign {
-  id              String         @id @default(uuid()) @db.Char(36)
-  customerId      String         @db.Char(36)
-  templateId      String?        @db.Char(36)
+  id              String         @id @default(uuid()) @db.Uuid
+  customerId      String         @db.Uuid
+  templateId      String?        @db.Uuid
   name            String         @db.VarChar(191)
   festivalKey     String         @db.VarChar(64)
   year            Int
@@ -731,9 +731,9 @@ model FestivalCampaign {
 }
 
 model Appointment {
-  id              String            @id @default(uuid()) @db.Char(36)
-  customerId      String            @db.Char(36)
-  contactId       String?           @db.Char(36)
+  id              String            @id @default(uuid()) @db.Uuid
+  customerId      String            @db.Uuid
+  contactId       String?           @db.Uuid
   customerName    String            @db.VarChar(191)
   phone           String            @db.VarChar(32)
   appointmentType String            @db.VarChar(128)
@@ -756,9 +756,9 @@ model Appointment {
 }
 
 model PaymentInvoice {
-  id                String        @id @default(uuid()) @db.Char(36)
-  customerId        String        @db.Char(36)
-  contactId         String?       @db.Char(36)
+  id                String        @id @default(uuid()) @db.Uuid
+  customerId        String        @db.Uuid
+  contactId         String?       @db.Uuid
   invoiceNumber     String        @db.VarChar(64)
   clientName        String        @db.VarChar(191)
   phone             String        @db.VarChar(32)
@@ -785,8 +785,8 @@ model PaymentInvoice {
 }
 
 model PaymentReminderRule {
-  id         String   @id @default(uuid()) @db.Char(36)
-  customerId String   @unique @db.Char(36)
+  id         String   @id @default(uuid()) @db.Uuid
+  customerId String   @unique @db.Uuid
   rules      Json
   updatedAt  DateTime @updatedAt
 
@@ -807,10 +807,10 @@ model MessagePricing {
 }
 
 model WalletTransaction {
-  id               String                  @id @default(uuid()) @db.Char(36)
-  customerId       String                  @db.Char(36)
-  actorUserId      String?                 @db.Char(36)
-  campaignId       String?                 @db.Char(36)
+  id               String                  @id @default(uuid()) @db.Uuid
+  customerId       String                  @db.Uuid
+  actorUserId      String?                 @db.Uuid
+  campaignId       String?                 @db.Uuid
   type             WalletTransactionType
   category         PricingCategory?
   quantity         Int                     @default(1)
@@ -838,8 +838,8 @@ model WalletTransaction {
 // ============================================================================
 
 model AiAgentConfig {
-  id                           String   @id @default(uuid()) @db.Char(36)
-  customerId                   String   @unique @db.Char(36)
+  id                           String   @id @default(uuid()) @db.Uuid
+  customerId                   String   @unique @db.Uuid
   agentEnabled                 Boolean  @default(false)
   automationEnabled            Boolean  @default(false)
   selectedProvider             String   @default("chatgpt") @db.VarChar(32)
@@ -855,8 +855,8 @@ model AiAgentConfig {
 }
 
 model AiKnowledgeItem {
-  id         String    @id @default(uuid()) @db.Char(36)
-  customerId String    @db.Char(36)
+  id         String    @id @default(uuid()) @db.Uuid
+  customerId String    @db.Uuid
   type       String    @db.VarChar(32)
   title      String    @db.VarChar(191)
   content    String    @db.Text
@@ -870,9 +870,9 @@ model AiKnowledgeItem {
 }
 
 model AiActivityLog {
-  id             String   @id @default(uuid()) @db.Char(36)
-  customerId     String   @db.Char(36)
-  conversationId String?  @db.Char(36)
+  id             String   @id @default(uuid()) @db.Uuid
+  customerId     String   @db.Uuid
+  conversationId String?  @db.Uuid
   provider       String   @db.VarChar(32)
   activityType   String   @db.VarChar(64)
   details        String   @db.Text
@@ -886,8 +886,8 @@ model AiActivityLog {
 }
 
 model LeadSource {
-  id                   String    @id @default(uuid()) @db.Char(36)
-  customerId           String    @db.Char(36)
+  id                   String    @id @default(uuid()) @db.Uuid
+  customerId           String    @db.Uuid
   sourceKey            String    @db.VarChar(64)
   name                 String    @db.VarChar(128)
   connected            Boolean   @default(false)
@@ -905,8 +905,8 @@ model LeadSource {
 }
 
 model MetaAdsWorkspace {
-  id                 String   @id @default(uuid()) @db.Char(36)
-  customerId         String   @unique @db.Char(36)
+  id                 String   @id @default(uuid()) @db.Uuid
+  customerId         String   @unique @db.Uuid
   connected          Boolean  @default(false)
   adAccountId        String?  @db.VarChar(64)
   pageName           String?  @db.VarChar(191)
@@ -919,8 +919,8 @@ model MetaAdsWorkspace {
 }
 
 model ExternalIntegration {
-  id              String    @id @default(uuid()) @db.Char(36)
-  customerId      String    @db.Char(36)
+  id              String    @id @default(uuid()) @db.Uuid
+  customerId      String    @db.Uuid
   softwareName    String    @db.VarChar(128)
   category        String    @db.VarChar(64)
   apiEndpoint     String    @db.VarChar(255)
@@ -943,9 +943,9 @@ model ExternalIntegration {
 }
 
 model ExternalSyncLog {
-  id               String   @id @default(uuid()) @db.Char(36)
-  customerId       String   @db.Char(36)
-  integrationId    String   @db.Char(36)
+  id               String   @id @default(uuid()) @db.Uuid
+  customerId       String   @db.Uuid
+  integrationId    String   @db.Uuid
   action           String   @db.VarChar(64)
   recordsProcessed Int      @default(0)
   successRecords   Int      @default(0)
@@ -961,8 +961,8 @@ model ExternalSyncLog {
 }
 
 model GoogleBusinessProfile {
-  id              String    @id @default(uuid()) @db.Char(36)
-  customerId      String    @unique @db.Char(36)
+  id              String    @id @default(uuid()) @db.Uuid
+  customerId      String    @unique @db.Uuid
   status          String    @default("disconnected") @db.VarChar(32)
   googleEmail     String?   @db.VarChar(191)
   placeId         String?   @db.VarChar(128)
@@ -975,8 +975,8 @@ model GoogleBusinessProfile {
 }
 
 model GooglePlacesSearch {
-  id         String   @id @default(uuid()) @db.Char(36)
-  customerId String   @db.Char(36)
+  id         String   @id @default(uuid()) @db.Uuid
+  customerId String   @db.Uuid
   keyword    String   @db.VarChar(191)
   category   String?  @db.VarChar(128)
   location   String?  @db.VarChar(191)
@@ -991,9 +991,9 @@ model GooglePlacesSearch {
 }
 
 model GoogleExtractedBusiness {
-  id          String   @id @default(uuid()) @db.Char(36)
-  customerId  String   @db.Char(36)
-  searchId    String?  @db.Char(36)
+  id          String   @id @default(uuid()) @db.Uuid
+  customerId  String   @db.Uuid
+  searchId    String?  @db.Uuid
   name        String   @db.VarChar(191)
   category    String?  @db.VarChar(128)
   phone       String?  @db.VarChar(32)
@@ -1017,8 +1017,8 @@ model GoogleExtractedBusiness {
 }
 
 model InstagramCommentRule {
-  id           String   @id @default(uuid()) @db.Char(36)
-  customerId   String   @db.Char(36)
+  id           String   @id @default(uuid()) @db.Uuid
+  customerId   String   @db.Uuid
   keyword      String   @db.VarChar(128)
   publicReply  String?  @db.Text
   privateReply String   @db.Text
@@ -1033,9 +1033,9 @@ model InstagramCommentRule {
 }
 
 model InstagramCommentLog {
-  id                 String    @id @default(uuid()) @db.Char(36)
-  customerId         String    @db.Char(36)
-  ruleId             String?   @db.Char(36)
+  id                 String    @id @default(uuid()) @db.Uuid
+  customerId         String    @db.Uuid
+  ruleId             String?   @db.Uuid
   commenter          String    @db.VarChar(128)
   postId             String?   @db.VarChar(128)
   keyword            String    @db.VarChar(128)
@@ -1051,14 +1051,14 @@ model InstagramCommentLog {
 }
 
 model PlatformSetting {
-  id        String   @id @default(uuid()) @db.Char(36)
+  id        String   @id @default(uuid()) @db.Uuid
   key       String   @unique @db.VarChar(64)
   value     Json
   updatedAt DateTime @updatedAt
 }
 
 model MetaTechPartnerApplication {
-  id                    String   @id @default(uuid()) @db.Char(36)
+  id                    String   @id @default(uuid()) @db.Uuid
   applicationCode       String   @unique @db.VarChar(64)
   track                 String   @db.VarChar(128)
   status                String   @default("Draft") @db.VarChar(32)
@@ -1071,9 +1071,9 @@ model MetaTechPartnerApplication {
 }
 
 model Notification {
-  id         String   @id @default(uuid()) @db.Char(36)
-  customerId String?  @db.Char(36)
-  userId     String?  @db.Char(36)
+  id         String   @id @default(uuid()) @db.Uuid
+  customerId String?  @db.Uuid
+  userId     String?  @db.Uuid
   targetRole String   @db.VarChar(32)
   type       String   @db.VarChar(64)
   title      String   @db.VarChar(191)
@@ -1089,9 +1089,9 @@ model Notification {
 }
 
 model ImportExportJob {
-  id            String    @id @default(uuid()) @db.Char(36)
-  customerId    String    @db.Char(36)
-  userId        String    @db.Char(36)
+  id            String    @id @default(uuid()) @db.Uuid
+  customerId    String    @db.Uuid
+  userId        String    @db.Uuid
   jobType       String    @db.VarChar(32)
   module        String    @db.VarChar(64)
   status        String    @db.VarChar(32)

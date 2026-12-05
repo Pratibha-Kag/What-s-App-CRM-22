@@ -25,7 +25,7 @@ export interface ApiErrorResponse {
 export type DependencyStatus = 'connected' | 'not_configured' | 'disconnected';
 
 export interface DependencyReadiness {
-  mysql: {
+  postgres: {
     status: DependencyStatus;
     detail: string;
   };

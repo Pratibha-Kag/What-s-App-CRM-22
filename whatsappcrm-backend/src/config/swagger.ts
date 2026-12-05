@@ -50,10 +50,10 @@ export function buildOpenApiSpec(env: Pick<AppEnv, 'PORT' | 'API_PREFIX'>) {
           tags: ['System'],
           summary: 'Dependency readiness check',
           description:
-            'Truthfully reports readiness of configured dependencies (MySQL and Redis). In Phase 1, both are reported as not_configured.',
+            'Truthfully reports readiness of configured dependencies (PostgreSQL and Redis). Returns 200 when PostgreSQL is connected, or 503 if unavailable.',
           responses: {
             '200': {
-              description: 'All required dependencies are connected and ready',
+              description: 'PostgreSQL is connected and ready',
               content: {
                 'application/json': {
                   example: {
@@ -61,8 +61,11 @@ export function buildOpenApiSpec(env: Pick<AppEnv, 'PORT' | 'API_PREFIX'>) {
                     data: {
                       ready: true,
                       dependencies: {
-                        mysql: { status: 'connected', detail: 'MySQL connection verified.' },
-                        redis: { status: 'connected', detail: 'Redis connection verified.' },
+                        postgres: { status: 'connected', detail: 'PostgreSQL connection verified.' },
+                        redis: {
+                          status: 'not_configured',
+                          detail: 'Redis/BullMQ is scheduled for a later phase and not required yet.',
+                        },
                       },
                       timestamp: '2026-12-04T11:15:00.000Z',
                     },
@@ -71,7 +74,7 @@ export function buildOpenApiSpec(env: Pick<AppEnv, 'PORT' | 'API_PREFIX'>) {
               },
             },
             '503': {
-              description: 'One or more required dependencies are unavailable or not configured',
+              description: 'PostgreSQL is unavailable or not configured',
               content: {
                 'application/json': {
                   example: {
@@ -79,13 +82,13 @@ export function buildOpenApiSpec(env: Pick<AppEnv, 'PORT' | 'API_PREFIX'>) {
                     data: {
                       ready: false,
                       dependencies: {
-                        mysql: {
+                        postgres: {
                           status: 'not_configured',
-                          detail: 'Prisma/MySQL is scheduled for Phase 3 and not configured in Phase 1.',
+                          detail: 'DATABASE_URL is not configured.',
                         },
                         redis: {
                           status: 'not_configured',
-                          detail: 'Redis/BullMQ is scheduled for a later phase and not configured in Phase 1.',
+                          detail: 'Redis/BullMQ is scheduled for a later phase and not required yet.',
                         },
                       },
                       timestamp: '2026-12-04T11:15:00.000Z',

@@ -1,4 +1,5 @@
 import { createApp } from './app';
+import { disconnectDatabase } from './config/database';
 import { getEnv } from './config/env';
 import { createLogger } from './config/logger';
 
@@ -15,7 +16,12 @@ const server = app.listen(env.PORT, () => {
 
 function shutdown(signal: string) {
   logger.info({ signal }, 'Shutting down HTTP server gracefully');
-  server.close((err) => {
+  server.close(async (err) => {
+    try {
+      await disconnectDatabase();
+    } catch (dbErr) {
+      logger.error({ err: dbErr }, 'Error disconnecting Prisma client during shutdown');
+    }
     if (err) {
       logger.error({ err }, 'Error during HTTP server shutdown');
       process.exit(1);

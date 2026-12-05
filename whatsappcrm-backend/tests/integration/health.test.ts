@@ -23,23 +23,23 @@ describe('Phase 1 Express Foundation Smoke Tests', () => {
     expect(res.body.data.service).toBe('whatsappcrm-backend');
   });
 
-  it('GET /ready returns 503 and truthfully reports mysql and redis as not_configured', async () => {
+  it('GET /ready returns 503 and truthfully reports postgres and redis as not_configured', async () => {
     const app = createApp({ env: testEnv });
     const res = await request(app).get('/ready');
 
     expect(res.status).toBe(503);
     expect(res.body.success).toBe(true);
     expect(res.body.data.ready).toBe(false);
-    expect(res.body.data.dependencies.mysql.status).toBe('not_configured');
+    expect(res.body.data.dependencies.postgres.status).toBe('not_configured');
     expect(res.body.data.dependencies.redis.status).toBe('not_configured');
   });
 
-  it('GET /ready returns 200 when all required dependencies are connected', async () => {
+  it('GET /ready returns 200 when postgres is connected', async () => {
     const app = createApp({
       env: testEnv,
       checkReadiness: () => ({
-        mysql: { status: 'connected', detail: 'MySQL connected' },
-        redis: { status: 'connected', detail: 'Redis connected' },
+        postgres: { status: 'connected', detail: 'PostgreSQL connected' },
+        redis: { status: 'not_configured', detail: 'Redis scheduled for later phase' },
       }),
     });
     const res = await request(app).get('/ready');
@@ -47,8 +47,8 @@ describe('Phase 1 Express Foundation Smoke Tests', () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.data.ready).toBe(true);
-    expect(res.body.data.dependencies.mysql.status).toBe('connected');
-    expect(res.body.data.dependencies.redis.status).toBe('connected');
+    expect(res.body.data.dependencies.postgres.status).toBe('connected');
+    expect(res.body.data.dependencies.redis.status).toBe('not_configured');
   });
 
   it('GET /api/docs/ serves Swagger UI', async () => {
