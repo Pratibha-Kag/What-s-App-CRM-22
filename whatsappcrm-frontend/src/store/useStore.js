@@ -24,6 +24,7 @@ import {
 import { DEFAULT_BRANDING, applyBrandingCssVars } from '../lib/brandingUtils'
 import { normalizePhoneToE164, detectDuplicateLead } from '../lib/crmUtils'
 import api, { apiRequest, clearAccessToken, isApiAuthEnabled } from '../services/api'
+import { disconnectSocketClient } from '../services/socket'
 
 // Maps backend/mock role enum -> frontend display role string (strict 3 active roles)
 export const ROLE_MAP = {
@@ -3293,6 +3294,7 @@ const useAppStore = create((set, get) => {
             } catch {
                 // Always clear local session even if server logout call fails
             } finally {
+                disconnectSocketClient();
                 clearAccessToken();
                 localStorage.removeItem('token');
                 localStorage.removeItem('refreshToken');

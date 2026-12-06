@@ -3,6 +3,8 @@ import { ACTIVE_ROLES, DASHBOARD_TIERS, type ActiveRole, type DashboardTier } fr
 import { BadRequestError, NotFoundError } from '../../common/errors/AppError';
 import { buildPaginationMeta, type paginationQuerySchema } from '../../common/utils/pagination';
 import { getPrismaClient } from '../../config/database';
+import { enqueueMessageJob } from '../../queues';
+import { realtimeEmitter } from '../../realtime/socket';
 import type { z } from 'zod';
 import type {
   CreateConversationDto,
@@ -156,6 +158,7 @@ export class ConversationsService {
       },
     });
 
+    realtimeEmitter.emitToTenant(customerId, 'conversation:updated', conversation);
     return { conversation, created: true };
   }
 
@@ -232,7 +235,7 @@ export class ConversationsService {
     const now = new Date();
     const isNote = dto.isInternalNote || dto.messageType === 'note';
 
-    return prisma.$transaction(async (tx) => {
+    const createdMsg = await prisma.$transaction(async (tx) => {
       const msg = await tx.message.create({
         data: {
           customerId: conv.customerId,
@@ -261,6 +264,18 @@ export class ConversationsService {
 
       return msg;
     });
+
+    realtimeEmitter.emitToTenant(conv.customerId, 'conversation:message', createdMsg);
+    if (!isNote) {
+      enqueueMessageJob({
+        customerId: conv.customerId,
+        conversationId: conv.id,
+        messageId: createdMsg.id,
+        channel: conv.channel,
+      }).catch(() => {});
+    }
+
+    return createdMsg;
   }
 
   async retryMessage(messageId: string, actor: ConversationActorContext) {
@@ -282,12 +297,20 @@ export class ConversationsService {
       throw new BadRequestError('Only failed messages can be retried');
     }
 
-    return prisma.message.update({
+    const retried = await prisma.message.update({
       where: { id: msg.id },
       data: {
         status: 'queued',
         errorReason: null,
       },
     });
+    realtimeEmitter.emitToTenant(msg.customerId, 'conversation:message', retried);
+    enqueueMessageJob({
+      customerId: msg.customerId,
+      conversationId: msg.conversationId,
+      messageId: retried.id,
+      channel: 'WhatsApp',
+    }).catch(() => {});
+    return retried;
   }
 }

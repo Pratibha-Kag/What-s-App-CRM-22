@@ -3,31 +3,34 @@ import { sendSuccess } from '../common/responses/apiResponse';
 import type { DependencyReadiness } from '../common/types/api.types';
 import { asyncHandler } from '../common/utils/asyncHandler';
 import { checkPostgresReadiness } from '../config/database';
+import { checkRedisReadiness } from '../config/redis';
 import type { AppEnv } from '../config/env';
 
 export type ReadinessChecker = () => Promise<DependencyReadiness> | DependencyReadiness;
 
-export function createDefaultReadinessChecker(env: Pick<AppEnv, 'DATABASE_URL'>): ReadinessChecker {
+export function createDefaultReadinessChecker(
+  env: Pick<AppEnv, 'DATABASE_URL' | 'REDIS_URL'>
+): ReadinessChecker {
   return async () => {
-    const postgres = env.DATABASE_URL
-      ? await checkPostgresReadiness()
-      : {
-          status: 'not_configured' as const,
-          detail: 'DATABASE_URL is not configured.',
-        };
+    const [postgres, redis] = await Promise.all([
+      env.DATABASE_URL
+        ? checkPostgresReadiness()
+        : Promise.resolve({
+            status: 'not_configured' as const,
+            detail: 'DATABASE_URL is not configured.',
+          }),
+      checkRedisReadiness(env),
+    ]);
 
     return {
       postgres,
-      redis: {
-        status: 'not_configured',
-        detail: 'Redis/BullMQ is scheduled for a later phase and not required yet.',
-      },
+      redis,
     };
   };
 }
 
 export function createHealthRouter(
-  env: Pick<AppEnv, 'NODE_ENV' | 'DATABASE_URL'>,
+  env: Pick<AppEnv, 'NODE_ENV' | 'DATABASE_URL' | 'REDIS_URL'>,
   checkReadiness: ReadinessChecker = createDefaultReadinessChecker(env)
 ): Router {
   const router = Router();

@@ -25,6 +25,7 @@ export const envSchema = z.object({
     .refine((origins) => origins.length > 0, 'CORS_ORIGINS must include at least one origin'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   DATABASE_URL: z.string().trim().min(1).optional(),
+  REDIS_URL: z.string().trim().min(1).optional(),
   JWT_ACCESS_SECRET: z.string().trim().min(32).optional(),
   JWT_REFRESH_SECRET: z.string().trim().min(32).optional(),
   JWT_ACCESS_EXPIRES_IN: z.string().trim().min(1).default('15m'),

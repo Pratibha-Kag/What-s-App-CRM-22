@@ -3,6 +3,7 @@ import { ACTIVE_ROLES, type ActiveRole } from '../../common/constants/roles';
 import { BadRequestError, NotFoundError } from '../../common/errors/AppError';
 import { buildPaginationMeta } from '../../common/utils/pagination';
 import { getPrismaClient } from '../../config/database';
+import { enqueueCampaignJob } from '../../queues';
 import type {
   CreateCampaignDto,
   ImportAudienceCsvDto,
@@ -146,10 +147,19 @@ export class CampaignsService {
         ? 'Paused'
         : 'Cancelled';
 
-    return prisma.campaign.update({
+    const updated = await prisma.campaign.update({
       where: { id },
       data: { status: nextStatus },
     });
+
+    if (action === 'send' || action === 'resume') {
+      enqueueCampaignJob({
+        customerId: updated.customerId,
+        campaignId: updated.id,
+      }).catch(() => {});
+    }
+
+    return updated;
   }
 
   async listAudiences(actor: CampaignActorContext) {

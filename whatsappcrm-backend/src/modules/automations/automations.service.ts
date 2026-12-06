@@ -3,6 +3,7 @@ import { ACTIVE_ROLES, type ActiveRole } from '../../common/constants/roles';
 import { BadRequestError, NotFoundError } from '../../common/errors/AppError';
 import { buildPaginationMeta } from '../../common/utils/pagination';
 import { getPrismaClient } from '../../config/database';
+import { enqueueAutomationJob } from '../../queues';
 import type {
   CreateAutomationDto,
   ListAutomationsQuery,
@@ -155,7 +156,7 @@ export class AutomationsService {
     const prisma = this.getPrisma();
     const automation = await this.findScopedAutomation(id, actor);
 
-    return prisma.automationExecution.create({
+    const execRecord = await prisma.automationExecution.create({
       data: {
         customerId: automation.customerId,
         automationId: automation.id,
@@ -166,5 +167,14 @@ export class AutomationsService {
         isTest: true,
       },
     });
+
+    enqueueAutomationJob({
+      customerId: automation.customerId,
+      automationId: automation.id,
+      recipientPhone: dto.recipientPhone,
+      recipientName: dto.recipientName,
+    }).catch(() => {});
+
+    return execRecord;
   }
 }

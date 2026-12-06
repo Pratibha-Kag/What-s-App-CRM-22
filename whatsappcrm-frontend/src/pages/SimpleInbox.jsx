@@ -10,6 +10,7 @@ import {
     FileText, Megaphone, Zap, Clock, ShieldAlert, Edit
 } from 'lucide-react';
 import useWhatsAppStore from '../store/useWhatsAppStore';
+import { getSocketClient } from '../services/socket';
 import useAppStore, { normalizeRoleKey } from '../store/useStore';
 import { resolveScopedCustomerId } from '../lib/crmUtils';
 import WhatsAppConnectModal from '../components/whatsapp/WhatsAppConnectModal';
@@ -83,6 +84,59 @@ const SimpleInbox = () => {
 
     useEffect(() => {
         fetchInboxData(scopedTenantId);
+    }, [fetchInboxData, scopedTenantId]);
+
+    useEffect(() => {
+        const socket = getSocketClient();
+        if (!socket) return;
+
+        const handleIncomingMessage = (msg) => {
+            if (!msg?.conversationId) return;
+            useWhatsAppStore.setState((state) => {
+                const existing = state.messagesStore[msg.conversationId] || [];
+                if (existing.some((m) => m.id === msg.id)) return state;
+                const normalized = {
+                    id: msg.id,
+                    conversation_id: msg.conversationId,
+                    sender_type: msg.senderType || 'Agent',
+                    message: msg.body || '',
+                    messageType: msg.messageType || 'text',
+                    mediaUrl: msg.mediaUrl || null,
+                    mediaMimeType: msg.mediaMimeType || null,
+                    isInternalNote: Boolean(msg.isInternalNote),
+                    created_at: msg.createdAt,
+                    status: msg.status || null,
+                    error_reason: msg.errorReason || null,
+                };
+                return {
+                    messagesStore: {
+                        ...state.messagesStore,
+                        [msg.conversationId]: [...existing, normalized],
+                    },
+                    conversations: state.conversations.map((c) =>
+                        c.id === msg.conversationId
+                            ? {
+                                  ...c,
+                                  last_message: normalized.message,
+                                  last_message_time: normalized.created_at,
+                                  last_message_status: normalized.status,
+                              }
+                            : c
+                    ),
+                };
+            });
+        };
+
+        const handleConversationUpdated = () => {
+            fetchInboxData(scopedTenantId);
+        };
+
+        socket.on('conversation:message', handleIncomingMessage);
+        socket.on('conversation:updated', handleConversationUpdated);
+        return () => {
+            socket.off('conversation:message', handleIncomingMessage);
+            socket.off('conversation:updated', handleConversationUpdated);
+        };
     }, [fetchInboxData, scopedTenantId]);
     const [newTagInput, setNewTagInput] = useState('');
     const [searchParams, setSearchParams] = useSearchParams();
