@@ -41,6 +41,18 @@ export const sendMessageDtoSchema = z
   })
   .strict();
 
+export const createConversationDtoSchema = z
+  .object({
+    customerId: z.string().uuid().optional(),
+    leadId: z.string().uuid().nullable().optional(),
+    channel: channelTypeEnum.default('WhatsApp'),
+    externalContactId: z.string().trim().min(3).max(64),
+    assignedTo: z.string().uuid().nullable().optional(),
+    tags: z.array(z.string().trim().max(40)).max(20).optional(),
+  })
+  .strict();
+
 export type ListConversationsQuery = z.infer<typeof listConversationsQuerySchema>;
+export type CreateConversationDto = z.infer<typeof createConversationDtoSchema>;
 export type UpdateConversationDto = z.infer<typeof updateConversationDtoSchema>;
 export type SendMessageDto = z.infer<typeof sendMessageDtoSchema>;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     Megaphone,
     DollarSign,
@@ -23,6 +23,7 @@ import { FaFacebook, FaGoogle } from 'react-icons/fa';
 import { toast } from '../components/ui/Toast';
 import useAppStore, { normalizeRoleKey } from '../store/useStore';
 import { resolveScopedCustomerId } from '../lib/crmUtils';
+import { isApiAuthEnabled } from '../services/api';
 
 const INITIAL_CAMPAIGNS = [
     {
@@ -76,15 +77,31 @@ const INITIAL_CAMPAIGNS = [
 ];
 
 const MetaAds = () => {
-    const { role, user, selectedAccount, metaAdsByCustomer, updateMetaAdsWorkspace } = useAppStore();
+    const { role, user, selectedAccount, metaAdsByCustomer, fetchMetaAds, updateMetaAdsWorkspace } = useAppStore();
     const scopedTenantId = resolveScopedCustomerId(role, selectedAccount, 'cust-001', user);
+    const [loadingMetaAds, setLoadingMetaAds] = useState(false);
+    const [metaAdsError, setMetaAdsError] = useState(null);
+
+    useEffect(() => {
+        if (!isApiAuthEnabled()) return;
+        setLoadingMetaAds(true);
+        setMetaAdsError(null);
+        fetchMetaAds(scopedTenantId)
+            .catch((err) => {
+                const msg = err?.message || 'Failed to load Meta & Google Ads workspace';
+                setMetaAdsError(msg);
+                toast.error(msg);
+            })
+            .finally(() => setLoadingMetaAds(false));
+    }, [fetchMetaAds, scopedTenantId]);
+
     const workspaceAds = metaAdsByCustomer?.[scopedTenantId] || {
         connected: false,
         adAccountId: '',
         pageName: '',
         dailySpendCap: 100,
         leadForms: [],
-        campaigns: INITIAL_CAMPAIGNS,
+        campaigns: isApiAuthEnabled() ? [] : INITIAL_CAMPAIGNS,
     };
 
     const normalizeCampaign = (c) => ({
@@ -101,8 +118,16 @@ const MetaAds = () => {
     });
 
     const [campaigns, setCampaigns] = useState(
-        (workspaceAds.campaigns?.length ? workspaceAds.campaigns : INITIAL_CAMPAIGNS).map(normalizeCampaign)
+        (isApiAuthEnabled()
+            ? (workspaceAds.campaigns || [])
+            : (workspaceAds.campaigns?.length ? workspaceAds.campaigns : INITIAL_CAMPAIGNS)
+        ).map(normalizeCampaign)
     );
+
+    useEffect(() => {
+        if (!isApiAuthEnabled()) return;
+        setCampaigns((workspaceAds.campaigns || []).map(normalizeCampaign));
+    }, [workspaceAds.campaigns]);
     const [selectedCampaignForBudget, setSelectedCampaignForBudget] = useState(null);
     const [newBudget, setNewBudget] = useState('');
     const [newSpendCap, setNewSpendCap] = useState('');

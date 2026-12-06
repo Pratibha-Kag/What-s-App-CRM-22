@@ -1,10 +1,41 @@
 import { create } from 'zustand';
+import { apiRequest, isApiAuthEnabled } from '../services/api';
 import { initialWhatsAppCampaigns } from '../mock/whatsapp/mockWhatsAppCampaigns';
 import useAppStore from './useStore';
 
 const CAMPAIGNS_STORAGE_KEY = 'whatsapp_crm_campaigns_dev1_v2';
 
+const normalizeApiCampaign = (c) => {
+    const recipients = Array.isArray(c.recipients) ? c.recipients : [];
+    const total = c.totalRecipients ?? recipients.length ?? 0;
+    const sent = c.sentCount ?? 0;
+    const delivered = c.deliveredCount ?? 0;
+    const read = c.readCount ?? 0;
+    const failed = c.failedCount ?? 0;
+    return {
+        ...c,
+        templateName: c.template?.title || c.template?.name || c.templateName || 'WhatsApp Template',
+        templateCategory: c.template?.category || c.templateCategory || 'Marketing',
+        recipients,
+        stats: c.stats || {
+            sent,
+            delivered,
+            read,
+            failed,
+            pending: Math.max(0, total - sent - failed),
+        },
+    };
+};
+
 const loadPersistedCampaigns = () => {
+    if (isApiAuthEnabled()) {
+        try {
+            localStorage.removeItem(CAMPAIGNS_STORAGE_KEY);
+        } catch {
+            // ignore storage cleanup errors
+        }
+        return [];
+    }
     try {
         const item = localStorage.getItem(CAMPAIGNS_STORAGE_KEY);
         if (item) {
@@ -20,6 +51,7 @@ const loadPersistedCampaigns = () => {
 };
 
 const persistCampaigns = (campaigns) => {
+    if (isApiAuthEnabled()) return;
     try {
         localStorage.setItem(CAMPAIGNS_STORAGE_KEY, JSON.stringify(campaigns));
     } catch (err) {
@@ -44,6 +76,25 @@ const useWhatsAppCampaignStore = create((set, get) => ({
     campaignToDelete: null,
     isCancelModalOpen: false,
     campaignToCancel: null,
+    loadingCampaigns: false,
+    campaignsError: null,
+
+    fetchCampaigns: async (customerId = null) => {
+        if (!isApiAuthEnabled()) return get().campaigns;
+        set({ loadingCampaigns: true, campaignsError: null });
+        try {
+            const query = customerId && customerId !== 'All' && customerId !== 'platform'
+                ? `?limit=100&customerId=${encodeURIComponent(customerId)}`
+                : '?limit=100';
+            const res = await apiRequest(`/campaigns${query}`);
+            const items = Array.isArray(res?.data) ? res.data.map(normalizeApiCampaign) : [];
+            set({ campaigns: items, loadingCampaigns: false, campaignsError: null });
+            return items;
+        } catch (err) {
+            set({ loadingCampaigns: false, campaignsError: err.message || 'Failed to load campaigns' });
+            return [];
+        }
+    },
 
     // Filters & Pagination Actions
     setSearchQuery: (query) => set({ searchQuery: query, currentPage: 1 }),
@@ -92,7 +143,39 @@ const useWhatsAppCampaignStore = create((set, get) => ({
     }),
 
     // Campaign CRUD & Execution
-    createCampaign: (campaignData) => {
+    createCampaign: async (campaignData) => {
+        if (isApiAuthEnabled()) {
+            const recipients = (campaignData.recipients || [])
+                .filter((r) => r.consentStatus !== 'Opted Out')
+                .map((r) => ({ name: r.name || 'Recipient', phone: r.phone }));
+            const payload = {
+                ...(campaignData.customerId && campaignData.customerId !== 'All' && campaignData.customerId !== 'platform'
+                    ? { customerId: campaignData.customerId }
+                    : {}),
+                ...(campaignData.templateId ? { templateId: campaignData.templateId } : {}),
+                channel: campaignData.channel || 'WhatsApp',
+                name: campaignData.name || 'Untitled Campaign',
+                description: campaignData.description || null,
+                type: campaignData.type || 'Bulk',
+                audienceSource: campaignData.audienceSource || 'GROUP',
+                audienceGroupName: campaignData.audienceGroupName || null,
+                scheduledFor: campaignData.scheduledFor || null,
+                timezone: campaignData.timezone || null,
+                ...(recipients.length > 0 ? { recipients } : {}),
+            };
+            const res = await apiRequest('/campaigns', {
+                method: 'POST',
+                body: payload,
+            });
+            let created = normalizeApiCampaign(res?.data);
+            if (campaignData.status === 'Running' && created?.id) {
+                const sendRes = await apiRequest(`/campaigns/${created.id}/send`, { method: 'POST' });
+                created = normalizeApiCampaign(sendRes?.data || created);
+            }
+            set((state) => ({ campaigns: [created, ...state.campaigns] }));
+            return created;
+        }
+
         const appState = useAppStore.getState();
         const customerId = campaignData.customerId || (
             appState.selectedAccount?.id && appState.selectedAccount.id !== 'platform'
@@ -190,7 +273,27 @@ const useWhatsAppCampaignStore = create((set, get) => ({
         return newCampaign;
     },
 
-    updateCampaign: (id, updates) => {
+    updateCampaign: async (id, updates) => {
+        if (isApiAuthEnabled()) {
+            const payload = {
+                ...(updates.templateId !== undefined ? { templateId: updates.templateId } : {}),
+                ...(updates.name !== undefined ? { name: updates.name } : {}),
+                ...(updates.description !== undefined ? { description: updates.description } : {}),
+                ...(updates.audienceGroupName !== undefined ? { audienceGroupName: updates.audienceGroupName } : {}),
+                ...(updates.scheduledFor !== undefined ? { scheduledFor: updates.scheduledFor } : {}),
+                ...(updates.timezone !== undefined ? { timezone: updates.timezone } : {}),
+            };
+            const res = await apiRequest(`/campaigns/${id}`, {
+                method: 'PATCH',
+                body: payload,
+            });
+            const updatedCamp = normalizeApiCampaign(res?.data);
+            set((state) => ({
+                campaigns: state.campaigns.map((c) => (c.id === id ? updatedCamp : c)),
+                selectedCampaign: state.selectedCampaign?.id === id ? updatedCamp : state.selectedCampaign,
+            }));
+            return updatedCamp;
+        }
         const updated = get().campaigns.map(c => {
             if (c.id === id) {
                 return { ...c, ...updates, updatedAt: new Date().toISOString() };
@@ -205,7 +308,16 @@ const useWhatsAppCampaignStore = create((set, get) => ({
         }
     },
 
-    deleteCampaign: (id) => {
+    deleteCampaign: async (id) => {
+        if (isApiAuthEnabled()) {
+            await apiRequest(`/campaigns/${id}`, { method: 'DELETE' });
+            set((state) => ({
+                campaigns: state.campaigns.filter((c) => c.id !== id),
+                isDeleteModalOpen: false,
+                campaignToDelete: null,
+            }));
+            return;
+        }
         const updated = get().campaigns.filter(c => c.id !== id);
         persistCampaigns(updated);
         set({
@@ -215,9 +327,23 @@ const useWhatsAppCampaignStore = create((set, get) => ({
         });
     },
 
-    duplicateCampaign: (id) => {
+    duplicateCampaign: async (id) => {
         const target = get().campaigns.find(c => c.id === id);
         if (!target) return null;
+        if (isApiAuthEnabled()) {
+            return await get().createCampaign({
+                customerId: target.customerId,
+                templateId: target.templateId,
+                channel: target.channel || 'WhatsApp',
+                name: `${target.name} (Copy)`,
+                description: target.description,
+                type: target.type || 'Bulk',
+                audienceSource: target.audienceSource || 'GROUP',
+                audienceGroupName: target.audienceGroupName,
+                recipients: target.recipients || [],
+                status: 'Draft',
+            });
+        }
 
         const clone = {
             ...target,
@@ -252,7 +378,16 @@ const useWhatsAppCampaignStore = create((set, get) => ({
     },
 
     // Execution Simulation Engine
-    sendNow: (id) => {
+    sendNow: async (id) => {
+        if (isApiAuthEnabled()) {
+            const res = await apiRequest(`/campaigns/${id}/send`, { method: 'POST' });
+            const updated = normalizeApiCampaign(res?.data);
+            set((state) => ({
+                campaigns: state.campaigns.map((c) => (c.id === id ? updated : c)),
+                selectedCampaign: state.selectedCampaign?.id === id ? updated : state.selectedCampaign,
+            }));
+            return updated;
+        }
         const campaign = get().campaigns.find(c => c.id === id);
         if (!campaign) return;
         if (campaign.status === 'Running' || campaign.status === 'Completed') return;
@@ -267,17 +402,35 @@ const useWhatsAppCampaignStore = create((set, get) => ({
     },
 
     executeScheduledCampaign: (id) => {
-        get().sendNow(id);
+        return get().sendNow(id);
     },
 
-    pauseCampaign: (id) => {
+    pauseCampaign: async (id) => {
+        if (isApiAuthEnabled()) {
+            const res = await apiRequest(`/campaigns/${id}/pause`, { method: 'POST' });
+            const updated = normalizeApiCampaign(res?.data);
+            set((state) => ({
+                campaigns: state.campaigns.map((c) => (c.id === id ? updated : c)),
+                selectedCampaign: state.selectedCampaign?.id === id ? updated : state.selectedCampaign,
+            }));
+            return updated;
+        }
         const campaign = get().campaigns.find(c => c.id === id);
         if (!campaign || campaign.status !== 'Running') return;
 
         get().updateCampaign(id, { status: 'Paused' });
     },
 
-    resumeCampaign: (id) => {
+    resumeCampaign: async (id) => {
+        if (isApiAuthEnabled()) {
+            const res = await apiRequest(`/campaigns/${id}/resume`, { method: 'POST' });
+            const updated = normalizeApiCampaign(res?.data);
+            set((state) => ({
+                campaigns: state.campaigns.map((c) => (c.id === id ? updated : c)),
+                selectedCampaign: state.selectedCampaign?.id === id ? updated : state.selectedCampaign,
+            }));
+            return updated;
+        }
         const campaign = get().campaigns.find(c => c.id === id);
         if (!campaign || campaign.status !== 'Paused') return;
 
@@ -285,7 +438,18 @@ const useWhatsAppCampaignStore = create((set, get) => ({
         get().simulateCampaignDelivery(id);
     },
 
-    cancelCampaign: (id) => {
+    cancelCampaign: async (id) => {
+        if (isApiAuthEnabled()) {
+            const res = await apiRequest(`/campaigns/${id}/cancel`, { method: 'POST' });
+            const updated = normalizeApiCampaign(res?.data);
+            set((state) => ({
+                campaigns: state.campaigns.map((c) => (c.id === id ? updated : c)),
+                selectedCampaign: state.selectedCampaign?.id === id ? updated : state.selectedCampaign,
+                isCancelModalOpen: false,
+                campaignToCancel: null,
+            }));
+            return updated;
+        }
         const campaign = get().campaigns.find(c => c.id === id);
         if (!campaign) return;
 

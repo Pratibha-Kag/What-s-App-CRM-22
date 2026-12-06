@@ -33,6 +33,11 @@ export function createContactsRouter(options: CreateContactsRouterOptions = {}):
   router.get('/:id', asyncHandler(controller.getById));
   router.post('/', asyncHandler(controller.create));
   router.patch('/:id', asyncHandler(controller.update));
+  router.delete(
+    '/:id',
+    requireDashboardTiers(DASHBOARD_TIERS.SUPER_ADMIN, DASHBOARD_TIERS.CUSTOMER_ADMIN),
+    asyncHandler(controller.remove)
+  );
 
   return router;
 }

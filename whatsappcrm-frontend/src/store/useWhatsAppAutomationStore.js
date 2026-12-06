@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { apiRequest, isApiAuthEnabled } from '../services/api';
 import { initialWhatsAppAutomations, initialExecutionHistory, automationPresets } from '../mock/whatsapp/mockWhatsAppAutomations';
 import { initialWhatsAppFestivals, prebuiltFestivalPresets } from '../mock/whatsapp/mockWhatsAppFestivals';
 import { initialWhatsAppAppointments, initialConnectedSources, simulatedSyncIncomingPool } from '../mock/whatsapp/mockWhatsAppAppointments';
@@ -16,7 +17,57 @@ const PAYMENTS_STORAGE_KEY = 'whatsapp_crm_payments_dev1_v1';
 const PAYMENT_SOURCES_STORAGE_KEY = 'whatsapp_crm_payment_sources_dev1_v1';
 const PAYMENT_RULES_STORAGE_KEY = 'whatsapp_crm_payment_rules_dev1_v1';
 
+const normalizeApiAutomation = (a) => ({
+    ...a,
+    stats: a.stats || {
+        totalRuns: a.totalRuns ?? 0,
+        success: a.successCount ?? 0,
+        failed: a.failedCount ?? 0,
+        skipped: a.skippedCount ?? 0,
+    },
+});
+
+const normalizeApiAppointment = (a) => ({
+    ...a,
+    remindersSent: a.remindersSent || [],
+    reminderStatus: a.reminderStatus || a.status,
+});
+
+const normalizeApiPayment = (p) => {
+    const totalAmount = Number(p.totalAmount || 0);
+    const paidAmount = Number(p.paidAmount || 0);
+    return {
+        ...p,
+        customerName: p.clientName || p.customerName || 'Client',
+        totalAmount,
+        paidAmount,
+        outstandingAmount: Math.max(0, totalAmount - paidAmount),
+        status: p.status === 'Partially_Paid' ? 'Partially Paid' : p.status,
+        paymentsHistory: p.paymentsHistory || [],
+    };
+};
+
+const clearLegacyAutomationStorage = () => {
+    if (!isApiAuthEnabled()) return;
+    try {
+        [
+            AUTOMATIONS_STORAGE_KEY,
+            HISTORY_STORAGE_KEY,
+            FESTIVALS_STORAGE_KEY,
+            APPOINTMENTS_STORAGE_KEY,
+            SOURCES_STORAGE_KEY,
+            PAYMENTS_STORAGE_KEY,
+            PAYMENT_SOURCES_STORAGE_KEY,
+            PAYMENT_RULES_STORAGE_KEY,
+        ].forEach((key) => localStorage.removeItem(key));
+    } catch {
+        // ignore storage cleanup errors
+    }
+};
+clearLegacyAutomationStorage();
+
 const loadPersistedAutomations = () => {
+    if (isApiAuthEnabled()) return [];
     try {
         const item = localStorage.getItem(AUTOMATIONS_STORAGE_KEY);
         if (item) {
@@ -30,6 +81,7 @@ const loadPersistedAutomations = () => {
 };
 
 const persistAutomations = (automations) => {
+    if (isApiAuthEnabled()) return;
     try {
         localStorage.setItem(AUTOMATIONS_STORAGE_KEY, JSON.stringify(automations));
     } catch (err) {
@@ -38,6 +90,7 @@ const persistAutomations = (automations) => {
 };
 
 const loadPersistedHistory = () => {
+    if (isApiAuthEnabled()) return [];
     try {
         const item = localStorage.getItem(HISTORY_STORAGE_KEY);
         if (item) {
@@ -51,6 +104,7 @@ const loadPersistedHistory = () => {
 };
 
 const persistHistory = (history) => {
+    if (isApiAuthEnabled()) return;
     try {
         localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
     } catch (err) {
@@ -59,6 +113,7 @@ const persistHistory = (history) => {
 };
 
 const loadPersistedFestivals = () => {
+    if (isApiAuthEnabled()) return [];
     try {
         const item = localStorage.getItem(FESTIVALS_STORAGE_KEY);
         if (item) {
@@ -72,6 +127,7 @@ const loadPersistedFestivals = () => {
 };
 
 const persistFestivals = (festivals) => {
+    if (isApiAuthEnabled()) return;
     try {
         localStorage.setItem(FESTIVALS_STORAGE_KEY, JSON.stringify(festivals));
     } catch (err) {
@@ -80,6 +136,7 @@ const persistFestivals = (festivals) => {
 };
 
 const loadPersistedAppointments = () => {
+    if (isApiAuthEnabled()) return [];
     try {
         const item = localStorage.getItem(APPOINTMENTS_STORAGE_KEY);
         if (item) {
@@ -93,6 +150,7 @@ const loadPersistedAppointments = () => {
 };
 
 const persistAppointments = (appointments) => {
+    if (isApiAuthEnabled()) return;
     try {
         localStorage.setItem(APPOINTMENTS_STORAGE_KEY, JSON.stringify(appointments));
     } catch (err) {
@@ -101,6 +159,7 @@ const persistAppointments = (appointments) => {
 };
 
 const loadPersistedSources = () => {
+    if (isApiAuthEnabled()) return [];
     try {
         const item = localStorage.getItem(SOURCES_STORAGE_KEY);
         if (item) {
@@ -114,6 +173,7 @@ const loadPersistedSources = () => {
 };
 
 const persistSources = (sources) => {
+    if (isApiAuthEnabled()) return;
     try {
         localStorage.setItem(SOURCES_STORAGE_KEY, JSON.stringify(sources));
     } catch (err) {
@@ -122,6 +182,7 @@ const persistSources = (sources) => {
 };
 
 const loadPersistedPayments = () => {
+    if (isApiAuthEnabled()) return [];
     try {
         const item = localStorage.getItem(PAYMENTS_STORAGE_KEY);
         if (item) {
@@ -135,6 +196,7 @@ const loadPersistedPayments = () => {
 };
 
 const persistPayments = (payments) => {
+    if (isApiAuthEnabled()) return;
     try {
         localStorage.setItem(PAYMENTS_STORAGE_KEY, JSON.stringify(payments));
     } catch (err) {
@@ -143,6 +205,7 @@ const persistPayments = (payments) => {
 };
 
 const loadPersistedPaymentSources = () => {
+    if (isApiAuthEnabled()) return [];
     try {
         const item = localStorage.getItem(PAYMENT_SOURCES_STORAGE_KEY);
         if (item) {
@@ -156,6 +219,7 @@ const loadPersistedPaymentSources = () => {
 };
 
 const persistPaymentSources = (sources) => {
+    if (isApiAuthEnabled()) return;
     try {
         localStorage.setItem(PAYMENT_SOURCES_STORAGE_KEY, JSON.stringify(sources));
     } catch (err) {
@@ -164,6 +228,7 @@ const persistPaymentSources = (sources) => {
 };
 
 const loadPersistedPaymentRules = () => {
+    if (isApiAuthEnabled()) return initialPaymentReminderRules;
     try {
         const item = localStorage.getItem(PAYMENT_RULES_STORAGE_KEY);
         if (item) {
@@ -177,6 +242,7 @@ const loadPersistedPaymentRules = () => {
 };
 
 const persistPaymentRules = (rules) => {
+    if (isApiAuthEnabled()) return;
     try {
         localStorage.setItem(PAYMENT_RULES_STORAGE_KEY, JSON.stringify(rules));
     } catch (err) {
@@ -198,6 +264,33 @@ const useWhatsAppAutomationStore = create((set, get) => ({
 
     // Active Dashboard View Tab
     activeTab: 'rules', // 'rules' | 'birthday' | 'festival' | 'appointments' | 'payments' | 'history'
+    loadingAutomations: false,
+    automationsError: null,
+
+    fetchAutomationsData: async (customerId = null) => {
+        if (!isApiAuthEnabled()) return;
+        set({ loadingAutomations: true, automationsError: null });
+        try {
+            const query = customerId && customerId !== 'All' && customerId !== 'platform'
+                ? `?limit=100&customerId=${encodeURIComponent(customerId)}`
+                : '?limit=100';
+            const [autoRes, apptRes, payRes] = await Promise.all([
+                apiRequest(`/automations${query}`),
+                apiRequest(`/appointments${query}`),
+                apiRequest(`/payments${query}`),
+            ]);
+            set({
+                automations: Array.isArray(autoRes?.data) ? autoRes.data.map(normalizeApiAutomation) : [],
+                appointments: Array.isArray(apptRes?.data) ? apptRes.data.map(normalizeApiAppointment) : [],
+                payments: Array.isArray(payRes?.data) ? payRes.data.map(normalizeApiPayment) : [],
+                loadingAutomations: false,
+                automationsError: null,
+            });
+        } catch (err) {
+            set({ loadingAutomations: false, automationsError: err?.message || 'Failed to load automations' });
+            throw err;
+        }
+    },
     setActiveTab: (tab) => set({ activeTab: tab }),
 
     // Payment Filter & UI States
@@ -360,7 +453,32 @@ const useWhatsAppAutomationStore = create((set, get) => ({
     }),
 
     // Automation CRUD
-    createAutomation: (data) => {
+    createAutomation: async (data) => {
+        if (isApiAuthEnabled()) {
+            const payload = {
+                ...(data.customerId && data.customerId !== 'All' && data.customerId !== 'platform'
+                    ? { customerId: data.customerId }
+                    : {}),
+                ...(data.templateId ? { templateId: data.templateId } : {}),
+                name: data.name || 'Untitled Automation',
+                description: data.description || null,
+                type: data.type || 'custom',
+                triggerType: data.triggerType || 'SCHEDULE_RECURRING',
+                quietHours: data.quietHours || null,
+                conditions: data.conditions || null,
+                audienceConfig: data.audienceConfig || null,
+                variableMappings: data.variableMappings && !Array.isArray(data.variableMappings) ? data.variableMappings : null,
+                schedule: data.schedule || null,
+                status: data.status || 'Active',
+            };
+            const res = await apiRequest('/automations', {
+                method: 'POST',
+                body: payload,
+            });
+            const created = normalizeApiAutomation(res?.data);
+            set((state) => ({ automations: [created, ...state.automations] }));
+            return created;
+        }
         const newAutomation = {
             id: `auto-${Date.now()}`,
             name: data.name || 'Untitled Automation',
@@ -397,7 +515,31 @@ const useWhatsAppAutomationStore = create((set, get) => ({
         return newAutomation;
     },
 
-    updateAutomation: (id, updates) => {
+    updateAutomation: async (id, updates) => {
+        if (isApiAuthEnabled()) {
+            const payload = {
+                ...(updates.templateId !== undefined ? { templateId: updates.templateId } : {}),
+                ...(updates.name !== undefined ? { name: updates.name } : {}),
+                ...(updates.description !== undefined ? { description: updates.description } : {}),
+                ...(updates.type !== undefined ? { type: updates.type } : {}),
+                ...(updates.triggerType !== undefined ? { triggerType: updates.triggerType } : {}),
+                ...(updates.quietHours !== undefined ? { quietHours: updates.quietHours } : {}),
+                ...(updates.conditions !== undefined ? { conditions: updates.conditions } : {}),
+                ...(updates.audienceConfig !== undefined ? { audienceConfig: updates.audienceConfig } : {}),
+                ...(updates.schedule !== undefined ? { schedule: updates.schedule } : {}),
+                ...(updates.status !== undefined ? { status: updates.status } : {}),
+            };
+            const res = await apiRequest(`/automations/${id}`, {
+                method: 'PATCH',
+                body: payload,
+            });
+            const updatedItem = normalizeApiAutomation(res?.data);
+            set((state) => ({
+                automations: state.automations.map((a) => (a.id === id ? updatedItem : a)),
+                selectedAutomation: state.selectedAutomation?.id === id ? updatedItem : state.selectedAutomation,
+            }));
+            return updatedItem;
+        }
         const updated = get().automations.map(a => {
             if (a.id === id) {
                 return { ...a, ...updates, updatedAt: new Date().toISOString() };
@@ -412,7 +554,16 @@ const useWhatsAppAutomationStore = create((set, get) => ({
         }
     },
 
-    deleteAutomation: (id) => {
+    deleteAutomation: async (id) => {
+        if (isApiAuthEnabled()) {
+            await apiRequest(`/automations/${id}`, { method: 'DELETE' });
+            set((state) => ({
+                automations: state.automations.filter((a) => a.id !== id),
+                isDeleteModalOpen: false,
+                automationToDelete: null,
+            }));
+            return;
+        }
         const updated = get().automations.filter(a => a.id !== id);
         persistAutomations(updated);
         set({ 
@@ -422,9 +573,24 @@ const useWhatsAppAutomationStore = create((set, get) => ({
         });
     },
 
-    duplicateAutomation: (id) => {
+    duplicateAutomation: async (id) => {
         const target = get().automations.find(a => a.id === id);
         if (!target) return null;
+        if (isApiAuthEnabled()) {
+            return await get().createAutomation({
+                customerId: target.customerId,
+                templateId: target.templateId,
+                name: `${target.name} (Copy)`,
+                description: target.description,
+                type: target.type,
+                triggerType: target.triggerType,
+                quietHours: target.quietHours,
+                conditions: target.conditions,
+                audienceConfig: target.audienceConfig,
+                schedule: target.schedule,
+                status: 'Draft',
+            });
+        }
 
         const clone = {
             ...target,
@@ -494,7 +660,18 @@ const useWhatsAppAutomationStore = create((set, get) => ({
     // =========================================================================
     // COMMON EXECUTION SIMULATOR ENGINE (Reusable for Phases 4, 5, 6, 7)
     // =========================================================================
-    executeAutomation: (automationId, options = {}) => {
+    executeAutomation: async (automationId, options = {}) => {
+        if (isApiAuthEnabled()) {
+            const targetRecipient = options.targetRecipient || {};
+            const res = await apiRequest(`/automations/${automationId}/test`, {
+                method: 'POST',
+                body: {
+                    recipientName: targetRecipient.name || 'Test Recipient',
+                    recipientPhone: targetRecipient.phone || '+15550000000',
+                },
+            });
+            return res?.data ? [res.data] : [];
+        }
         const {
             isTest = false,
             targetRecipient = null,
@@ -822,7 +999,18 @@ const useWhatsAppAutomationStore = create((set, get) => ({
     // =========================================================================
     // DEDICATED PHASE 6 APPOINTMENT AUTOMATION & WORKFLOW ENGINE
     // =========================================================================
-    confirmAppointment: (id) => {
+    confirmAppointment: async (id) => {
+        if (isApiAuthEnabled()) {
+            const res = await apiRequest(`/appointments/${id}`, {
+                method: 'PATCH',
+                body: { status: 'Confirmed' },
+            });
+            const updatedItem = normalizeApiAppointment(res?.data);
+            set((state) => ({
+                appointments: state.appointments.map((a) => (a.id === id ? updatedItem : a)),
+            }));
+            return updatedItem;
+        }
         const updated = get().appointments.map(a => {
             if (a.id === id) {
                 return { ...a, status: 'Confirmed', updatedAt: new Date().toISOString() };
@@ -833,7 +1021,18 @@ const useWhatsAppAutomationStore = create((set, get) => ({
         set({ appointments: updated });
     },
 
-    completeAppointment: (id) => {
+    completeAppointment: async (id) => {
+        if (isApiAuthEnabled()) {
+            const res = await apiRequest(`/appointments/${id}`, {
+                method: 'PATCH',
+                body: { status: 'Completed' },
+            });
+            const updatedItem = normalizeApiAppointment(res?.data);
+            set((state) => ({
+                appointments: state.appointments.map((a) => (a.id === id ? updatedItem : a)),
+            }));
+            return updatedItem;
+        }
         const updated = get().appointments.map(a => {
             if (a.id === id) {
                 return { 
@@ -849,9 +1048,20 @@ const useWhatsAppAutomationStore = create((set, get) => ({
         set({ appointments: updated });
     },
 
-    markAppointmentMissed: (id) => {
+    markAppointmentMissed: async (id) => {
         const target = get().appointments.find(a => a.id === id);
         if (!target) return;
+        if (isApiAuthEnabled()) {
+            const res = await apiRequest(`/appointments/${id}`, {
+                method: 'PATCH',
+                body: { status: 'Missed' },
+            });
+            const updatedItem = normalizeApiAppointment(res?.data);
+            set((state) => ({
+                appointments: state.appointments.map((a) => (a.id === id ? updatedItem : a)),
+            }));
+            return updatedItem;
+        }
 
         const updated = get().appointments.map(a => {
             if (a.id === id) {
@@ -877,9 +1087,27 @@ const useWhatsAppAutomationStore = create((set, get) => ({
         });
     },
 
-    rescheduleAppointment: (id, newDate, newTime, reason = '') => {
+    rescheduleAppointment: async (id, newDate, newTime, reason = '') => {
         const target = get().appointments.find(a => a.id === id);
         if (!target) return;
+        if (isApiAuthEnabled()) {
+            const res = await apiRequest(`/appointments/${id}`, {
+                method: 'PATCH',
+                body: {
+                    status: 'Rescheduled',
+                    scheduledDate: newDate,
+                    scheduledTime: newTime,
+                    ...(reason ? { notes: reason } : {}),
+                },
+            });
+            const updatedItem = normalizeApiAppointment(res?.data);
+            set((state) => ({
+                appointments: state.appointments.map((a) => (a.id === id ? updatedItem : a)),
+                isRescheduleModalOpen: false,
+                appointmentToReschedule: null,
+            }));
+            return updatedItem;
+        }
 
         const previousDate = target.scheduledDate;
         const previousTime = target.scheduledTime;
@@ -922,9 +1150,25 @@ const useWhatsAppAutomationStore = create((set, get) => ({
         });
     },
 
-    cancelAppointment: (id, reason = '') => {
+    cancelAppointment: async (id, reason = '') => {
         const target = get().appointments.find(a => a.id === id);
         if (!target) return;
+        if (isApiAuthEnabled()) {
+            const res = await apiRequest(`/appointments/${id}`, {
+                method: 'PATCH',
+                body: {
+                    status: 'Cancelled',
+                    ...(reason ? { notes: reason } : {}),
+                },
+            });
+            const updatedItem = normalizeApiAppointment(res?.data);
+            set((state) => ({
+                appointments: state.appointments.map((a) => (a.id === id ? updatedItem : a)),
+                isAppointmentCancelModalOpen: false,
+                appointmentToCancel: null,
+            }));
+            return updatedItem;
+        }
 
         const updated = get().appointments.map(a => {
             if (a.id === id) {
@@ -1105,7 +1349,7 @@ const useWhatsAppAutomationStore = create((set, get) => ({
         };
     },
 
-    simulatePartialPayment: (invoiceId, amount, paymentMethod = 'UPI / GPay', referenceNote = '') => {
+    simulatePartialPayment: async (invoiceId, amount, paymentMethod = 'UPI / GPay', referenceNote = '') => {
         const target = get().payments.find(p => p.id === invoiceId);
         if (!target) return { status: 'error', message: 'Invoice not found' };
 
@@ -1124,6 +1368,23 @@ const useWhatsAppAutomationStore = create((set, get) => ({
         const newPaidAmount = Math.min(target.totalAmount, (target.paidAmount || 0) + numAmount);
         const newOutstanding = Math.max(0, target.totalAmount - newPaidAmount);
         const isNowPaid = newOutstanding === 0;
+
+        if (isApiAuthEnabled()) {
+            const res = await apiRequest(`/payments/${invoiceId}`, {
+                method: 'PATCH',
+                body: {
+                    paidAmount: newPaidAmount,
+                    status: isNowPaid ? 'Paid' : 'Partially_Paid',
+                },
+            });
+            const updatedItem = normalizeApiPayment(res?.data);
+            set((state) => ({
+                payments: state.payments.map((p) => (p.id === invoiceId ? updatedItem : p)),
+                isPaymentPartialModalOpen: false,
+                selectedPaymentForAction: null,
+            }));
+            return { status: 'success', invoice: updatedItem };
+        }
         const newStatus = isNowPaid ? 'Paid' : 'Partially Paid';
         const newReminderStatus = isNowPaid ? 'Completed (All Halted)' : target.reminderStatus;
 
@@ -1175,13 +1436,30 @@ const useWhatsAppAutomationStore = create((set, get) => ({
         };
     },
 
-    simulateFullPayment: (invoiceId, paymentMethod = 'Bank Transfer (NEFT)', referenceNote = 'Settled in full') => {
+    simulateFullPayment: async (invoiceId, paymentMethod = 'Bank Transfer (NEFT)', referenceNote = 'Settled in full') => {
         const target = get().payments.find(p => p.id === invoiceId);
         if (!target) return { status: 'error', message: 'Invoice not found' };
 
         const remainingBalance = target.outstandingAmount;
         if (remainingBalance <= 0 || target.status === 'Paid') {
             return { status: 'error', message: 'Invoice is already fully settled' };
+        }
+
+        if (isApiAuthEnabled()) {
+            const res = await apiRequest(`/payments/${invoiceId}`, {
+                method: 'PATCH',
+                body: {
+                    paidAmount: target.totalAmount,
+                    status: 'Paid',
+                },
+            });
+            const updatedItem = normalizeApiPayment(res?.data);
+            set((state) => ({
+                payments: state.payments.map((p) => (p.id === invoiceId ? updatedItem : p)),
+                isPaymentPartialModalOpen: false,
+                selectedPaymentForAction: null,
+            }));
+            return { status: 'success', invoice: updatedItem };
         }
 
         const newPaymentRecord = {

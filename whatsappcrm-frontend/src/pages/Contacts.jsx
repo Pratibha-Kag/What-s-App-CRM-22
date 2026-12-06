@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
     Search,
     Filter,
@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import useAppStore, { getRolePath, normalizeRoleKey } from '../store/useStore';
+import { isApiAuthEnabled } from '../services/api';
 import useWhatsAppStore from '../store/useWhatsAppStore';
 import { exportRowsToCsv, phonesMatch, resolveScopedCustomerId } from '../lib/crmUtils';
 import { toast } from '../components/ui/Toast';
@@ -36,13 +37,22 @@ const CHANNEL_BADGES = {
 
 const Contacts = () => {
     const navigate = useNavigate();
-    const { role, user, selectedAccount, contacts, leads, customers } = useAppStore();
+    const { role, user, selectedAccount, contacts, leads, customers, fetchContacts, fetchLeads, fetchCustomers } = useAppStore();
     const { openOrCreateConversationForLead } = useWhatsAppStore();
 
     const normalizedRole = normalizeRoleKey(role);
     const isSuperAdmin = normalizedRole === 'SUPER_ADMIN';
     const isCustomerAdmin = ['ADMIN', 'CUSTOMER_ADMIN'].includes(normalizedRole);
     const isAgent = ['AGENT', 'CUSTOMER_SUPPORT', 'SUPPORT'].includes(normalizedRole);
+
+    useEffect(() => {
+        if (!isApiAuthEnabled()) return;
+        fetchContacts().catch((err) => toast.error(err?.message || 'Failed to load contacts.'));
+        fetchLeads().catch((err) => toast.error(err?.message || 'Failed to load leads.'));
+        if (isSuperAdmin) {
+            fetchCustomers().catch((err) => toast.error(err?.message || 'Failed to load workspaces.'));
+        }
+    }, [isSuperAdmin, fetchContacts, fetchLeads, fetchCustomers]);
 
     const [searchQuery, setSearchQuery] = useState('');
     const [showFilters, setShowFilters] = useState(false);

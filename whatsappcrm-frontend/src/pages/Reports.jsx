@@ -1,15 +1,19 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Download, Calendar as CalendarIcon, TrendingUp, Users, MessageSquare, Target, Loader2, AlertCircle } from 'lucide-react';
 import useAppStore, { normalizeRoleKey } from '../store/useStore';
 import useWhatsAppStore from '../store/useWhatsAppStore';
 import { resolveScopedCustomerId, exportRowsToCsv } from '../lib/crmUtils';
+import { apiRequest, isApiAuthEnabled } from '../services/api';
 
 const Reports = () => {
     const { role, user, selectedAccount, leads = [], users = [] } = useAppStore();
     const { conversations = [], messagesStore = {} } = useWhatsAppStore();
     const todayStr = new Date().toISOString().split('T')[0];
     const [selectedDate, setSelectedDate] = useState('');
+    const [apiAgentRows, setApiAgentRows] = useState(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const [isError, setIsError] = useState(false);
 
     const normalizedRole = normalizeRoleKey(role);
     const isSuperAdmin = normalizedRole === 'SUPER_ADMIN';
@@ -17,9 +21,47 @@ const Reports = () => {
     const canView = ['SUPER_ADMIN', 'ADMIN', 'CUSTOMER_ADMIN', 'AGENT', 'CUSTOMER_SUPPORT', 'SUPPORT'].includes(normalizedRole);
     const scopedTenantId = resolveScopedCustomerId(role, selectedAccount, 'All', user);
 
-    // Live calculation from persisted leads, users, conversations and outgoing messages
+    useEffect(() => {
+        if (!isApiAuthEnabled() || !canView || isAgent) return;
+        let cancelled = false;
+        setIsLoading(true);
+        setIsError(false);
+        const query = scopedTenantId && scopedTenantId !== 'All' && scopedTenantId !== '__unassigned__'
+            ? `?customerId=${encodeURIComponent(scopedTenantId)}`
+            : '';
+        apiRequest(`/reports/agents${query}`)
+            .then((res) => {
+                if (!cancelled) {
+                    setApiAgentRows(Array.isArray(res?.data) ? res.data : []);
+                    setIsLoading(false);
+                }
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setIsError(true);
+                    setIsLoading(false);
+                }
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [canView, isAgent, scopedTenantId]);
+
+    // Live calculation from backend agent reports (or agent's own scoped records)
     const reportData = useMemo(() => {
         if (!canView || scopedTenantId === '__unassigned__') return [];
+
+        if (isApiAuthEnabled() && !isAgent && Array.isArray(apiAgentRows)) {
+            return apiAgentRows.map((row) => ({
+                agentId: row.agentId,
+                agentName: row.name || row.email,
+                role: 'AGENT',
+                assignedLeads: row.assignedLeads ?? 0,
+                replyCount: row.messagesSent ?? 0,
+                followupsCompleted: row.assignedConversations ?? 0,
+                conversions: leads.filter((l) => l.assigned_to === row.agentId && l.stage === 'Converted').length,
+            }));
+        }
 
         const visibleAgents = (users || []).filter((u) => {
             if (normalizeRoleKey(u.role) !== 'AGENT') return false;
@@ -59,10 +101,7 @@ const Reports = () => {
                 conversions: agentLeads.filter((l) => l.stage === 'Converted').length,
             };
         });
-    }, [canView, scopedTenantId, users, leads, conversations, messagesStore, selectedDate, isSuperAdmin, isAgent, user?.id]);
-
-    const isLoading = false;
-    const isError = false;
+    }, [canView, scopedTenantId, users, leads, conversations, messagesStore, selectedDate, isSuperAdmin, isAgent, user?.id, apiAgentRows]);
 
     const exportToCSV = () => {
         if (isAgent || !reportData || reportData.length === 0) return;

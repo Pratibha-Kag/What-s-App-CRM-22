@@ -29,6 +29,8 @@ export function createCampaignsRouter(options: CreateCampaignsRouterOptions = {}
 
   router.get('/', asyncHandler(controller.list));
   router.post('/', asyncHandler(controller.create));
+  router.patch('/:id', asyncHandler(controller.update));
+  router.delete('/:id', asyncHandler(controller.remove));
   router.post('/:id/send', asyncHandler(controller.send));
   router.post('/:id/pause', asyncHandler(controller.pause));
   router.post('/:id/resume', asyncHandler(controller.resume));
@@ -52,6 +54,7 @@ export function createAudiencesRouter(options: CreateCampaignsRouterOptions = {}
 
   router.get('/', asyncHandler(controller.listAudiences));
   router.post('/import-csv', asyncHandler(controller.importAudienceCsv));
+  router.delete('/:id', asyncHandler(controller.deleteAudience));
 
   return router;
 }

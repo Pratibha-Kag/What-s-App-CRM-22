@@ -23,7 +23,7 @@ import {
 } from '../mock/mockData'
 import { DEFAULT_BRANDING, applyBrandingCssVars } from '../lib/brandingUtils'
 import { normalizePhoneToE164, detectDuplicateLead } from '../lib/crmUtils'
-import api, { clearAccessToken, isApiAuthEnabled } from '../services/api'
+import api, { apiRequest, clearAccessToken, isApiAuthEnabled } from '../services/api'
 
 // Maps backend/mock role enum -> frontend display role string (strict 3 active roles)
 export const ROLE_MAP = {
@@ -142,6 +142,43 @@ const mergePricingFromApi = (apiPricingList, currentPricing) => {
     return next;
 };
 
+const fromApiStage = (s) => (s === 'Follow_up' ? 'Follow-up' : s || 'New');
+const toApiStage = (s) => (s === 'Follow-up' ? 'Follow_up' : s);
+const fromApiConsent = (c) =>
+    c === 'Opted_In' ? 'Opted In' : c === 'Opted_Out' ? 'Opted Out' : 'Consent Pending';
+const toApiConsent = (c) =>
+    c === 'Opted In' ? 'Opted_In' : c === 'Opted Out' ? 'Opted_Out' : 'Consent_Pending';
+
+const normalizeApiLead = (l) => {
+    if (!l) return l;
+    return {
+        ...l,
+        stage: fromApiStage(l.stage),
+        consentStatus: fromApiConsent(l.consentStatus),
+        interested_country: l.interestedCountry || l.country || 'Global',
+        assigned_to: l.assignedTo || l.assignedUser?.id || null,
+        assigned_name: l.assignedUser?.name || l.assigned_name || null,
+        last_conversation_date: l.lastConversationAt || l.updatedAt || l.createdAt,
+        next_followup_date: l.nextFollowupAt || null,
+        created_at: l.createdAt,
+    };
+};
+
+const normalizeApiContact = (c) => {
+    if (!c) return c;
+    return {
+        ...c,
+        assigned_to: c.assignedTo || null,
+        consentStatus: fromApiConsent(c.consentStatus),
+        lastContacted: c.lastContactedAt ? new Date(c.lastContactedAt).toLocaleDateString() : 'Never',
+        customerSince: c.customerSince
+            ? new Date(c.customerSince).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+            : '',
+        orders: Array.isArray(c.orders) ? c.orders : [],
+        activities: Array.isArray(c.activities) ? c.activities : [],
+    };
+};
+
 const useAppStore = create((set, get) => {
     // Attempt to recover demo session from localStorage
     const apiEnabled = isApiAuthEnabled();
@@ -152,6 +189,8 @@ const useAppStore = create((set, get) => {
         localStorage.removeItem('demo_message_pricing');
         localStorage.removeItem('demo_notifications');
         localStorage.removeItem('demo_branding');
+        localStorage.removeItem('demo_leads');
+        localStorage.removeItem('demo_contacts');
     }
 
     const parsedUser = safeParseJson(localStorage.getItem('user'));
@@ -160,21 +199,37 @@ const useAppStore = create((set, get) => {
     const parsedCustomers = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_customers'));
     const parsedTransactions = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_wallet_transactions'));
     const parsedPricing = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_message_pricing'));
-    const parsedLeads = safeParseJson(localStorage.getItem('demo_leads'));
-    const parsedContacts = safeParseJson(localStorage.getItem('demo_contacts'));
-    const parsedLeadSources = safeParseJson(localStorage.getItem('demo_lead_sources'));
-    const parsedAutomation = safeParseJson(localStorage.getItem('demo_lead_automation'));
-    const parsedExtIntegrations = safeParseJson(localStorage.getItem('demo_external_integrations'));
-    const parsedExtLogs = safeParseJson(localStorage.getItem('demo_external_sync_logs'));
-    const parsedExtPreview = safeParseJson(localStorage.getItem('demo_external_sync_preview'));
-    const parsedGoogleProfiles = safeParseJson(localStorage.getItem('demo_google_business_profiles'));
-    const parsedExtractedBusinesses = safeParseJson(localStorage.getItem('demo_extracted_businesses'));
-    const parsedScraperExecutions = safeParseJson(localStorage.getItem('demo_scraper_executions'));
-    const parsedMetaOnboarding = safeParseJson(localStorage.getItem('demo_meta_tech_partner'));
+    const parsedLeads = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_leads'));
+    const parsedContacts = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_contacts'));
+    const parsedLeadSources = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_lead_sources'));
+    const parsedAutomation = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_lead_automation'));
+    const parsedExtIntegrations = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_external_integrations'));
+    const parsedExtLogs = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_external_sync_logs'));
+    const parsedExtPreview = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_external_sync_preview'));
+    const parsedGoogleProfiles = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_google_business_profiles'));
+    const parsedExtractedBusinesses = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_extracted_businesses'));
+    const parsedScraperExecutions = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_scraper_executions'));
+    const parsedMetaOnboarding = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_meta_tech_partner'));
     const parsedUsers = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_users'));
     const parsedNotifications = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_notifications'));
-    const parsedLeadSourcesByCustomer = safeParseJson(localStorage.getItem('demo_lead_sources_by_customer'));
-    const parsedMetaAdsByCustomer = safeParseJson(localStorage.getItem('demo_meta_ads_by_customer'));
+    const parsedLeadSourcesByCustomer = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_lead_sources_by_customer'));
+    const parsedMetaAdsByCustomer = apiEnabled ? null : safeParseJson(localStorage.getItem('demo_meta_ads_by_customer'));
+
+    if (apiEnabled) {
+        [
+            'demo_lead_sources',
+            'demo_lead_sources_by_customer',
+            'demo_meta_ads_by_customer',
+            'demo_external_integrations',
+            'demo_external_sync_logs',
+            'demo_external_sync_preview',
+            'demo_google_business_profiles',
+            'demo_extracted_businesses',
+            'demo_scraper_executions',
+            'demo_lead_automation',
+            'demo_meta_tech_partner',
+        ].forEach((k) => localStorage.removeItem(k));
+    }
 
     const buildDefaultSourcesForTenant = (custId) =>
         mockLeadSources.map((src) =>
@@ -213,21 +268,29 @@ const useAppStore = create((set, get) => {
     const initialPricing = !apiEnabled && parsedPricing && typeof parsedPricing === 'object'
         ? { ...mockMessagePricing, ...parsedPricing }
         : mockMessagePricing;
-    const initialLeads = Array.isArray(parsedLeads) && parsedLeads.length > 0
-        ? parsedLeads
-        : mockLeads;
-    const initialContacts = Array.isArray(parsedContacts) && parsedContacts.length > 0
-        ? parsedContacts
-        : mockContacts;
-    const initialLeadSources = Array.isArray(parsedLeadSources) && parsedLeadSources.length > 0
-        ? parsedLeadSources
-        : mockLeadSources;
-    const initialLeadSourcesByCustomer = parsedLeadSourcesByCustomer && typeof parsedLeadSourcesByCustomer === 'object'
-        ? parsedLeadSourcesByCustomer
-        : initialCustomers.reduce((acc, c) => {
-              acc[c.id] = c.id === 'cust-001' ? initialLeadSources : buildDefaultSourcesForTenant(c.id);
-              return acc;
-          }, {});
+    const initialLeads = apiEnabled
+        ? []
+        : (Array.isArray(parsedLeads) && parsedLeads.length > 0
+            ? parsedLeads
+            : mockLeads);
+    const initialContacts = apiEnabled
+        ? []
+        : (Array.isArray(parsedContacts) && parsedContacts.length > 0
+            ? parsedContacts
+            : mockContacts);
+    const initialLeadSources = apiEnabled
+        ? []
+        : (Array.isArray(parsedLeadSources) && parsedLeadSources.length > 0
+            ? parsedLeadSources
+            : mockLeadSources);
+    const initialLeadSourcesByCustomer = apiEnabled
+        ? {}
+        : (parsedLeadSourcesByCustomer && typeof parsedLeadSourcesByCustomer === 'object'
+            ? parsedLeadSourcesByCustomer
+            : initialCustomers.reduce((acc, c) => {
+                  acc[c.id] = c.id === 'cust-001' ? initialLeadSources : buildDefaultSourcesForTenant(c.id);
+                  return acc;
+              }, {}));
     const initialUsers = apiEnabled
         ? []
         : (Array.isArray(parsedUsers) && parsedUsers.length > 0
@@ -238,30 +301,42 @@ const useAppStore = create((set, get) => {
         : (Array.isArray(parsedNotifications) && parsedNotifications.length > 0
             ? parsedNotifications
             : mockNotifications);
-    const initialMetaAds = parsedMetaAdsByCustomer && typeof parsedMetaAdsByCustomer === 'object'
-        ? parsedMetaAdsByCustomer
-        : mockMetaAdsByCustomer;
+    const initialMetaAds = apiEnabled
+        ? {}
+        : (parsedMetaAdsByCustomer && typeof parsedMetaAdsByCustomer === 'object'
+            ? parsedMetaAdsByCustomer
+            : mockMetaAdsByCustomer);
     const initialAutomation = parsedAutomation && typeof parsedAutomation === 'object'
         ? { ...mockLeadAutomationConfig, ...parsedAutomation }
         : mockLeadAutomationConfig;
-    const initialExtIntegrations = parsedExtIntegrations && typeof parsedExtIntegrations === 'object'
-        ? parsedExtIntegrations
-        : mockExternalIntegrationsByCustomer;
-    const initialExtLogs = Array.isArray(parsedExtLogs) && parsedExtLogs.length > 0
-        ? parsedExtLogs
-        : mockExternalSyncLogs;
+    const initialExtIntegrations = apiEnabled
+        ? {}
+        : (parsedExtIntegrations && typeof parsedExtIntegrations === 'object'
+            ? parsedExtIntegrations
+            : mockExternalIntegrationsByCustomer);
+    const initialExtLogs = apiEnabled
+        ? []
+        : (Array.isArray(parsedExtLogs) && parsedExtLogs.length > 0
+            ? parsedExtLogs
+            : mockExternalSyncLogs);
     const initialExtPreview = parsedExtPreview && typeof parsedExtPreview === 'object'
         ? parsedExtPreview
         : mockExternalSyncPreview;
-    const initialGoogleProfiles = parsedGoogleProfiles && typeof parsedGoogleProfiles === 'object'
-        ? parsedGoogleProfiles
-        : mockGoogleBusinessProfiles;
-    const initialExtractedBusinesses = parsedExtractedBusinesses && typeof parsedExtractedBusinesses === 'object'
-        ? parsedExtractedBusinesses
-        : mockExtractedBusinessesByCustomer;
-    const initialScraperExecutions = parsedScraperExecutions && typeof parsedScraperExecutions === 'object'
-        ? parsedScraperExecutions
-        : mockScraperExecutionHistoryByCustomer;
+    const initialGoogleProfiles = apiEnabled
+        ? {}
+        : (parsedGoogleProfiles && typeof parsedGoogleProfiles === 'object'
+            ? parsedGoogleProfiles
+            : mockGoogleBusinessProfiles);
+    const initialExtractedBusinesses = apiEnabled
+        ? {}
+        : (parsedExtractedBusinesses && typeof parsedExtractedBusinesses === 'object'
+            ? parsedExtractedBusinesses
+            : mockExtractedBusinessesByCustomer);
+    const initialScraperExecutions = apiEnabled
+        ? {}
+        : (parsedScraperExecutions && typeof parsedScraperExecutions === 'object'
+            ? parsedScraperExecutions
+            : mockScraperExecutionHistoryByCustomer);
     const initialMetaOnboarding = parsedMetaOnboarding && typeof parsedMetaOnboarding === 'object'
         ? parsedMetaOnboarding
         : mockMetaTechPartnerInitialData;
@@ -1305,6 +1380,22 @@ const useAppStore = create((set, get) => {
             set({ messagePricing: mockMessagePricing });
         },
 
+        fetchLeads: async () => {
+            if (!isApiAuthEnabled()) return get().leads;
+            const res = await api.get('/leads?limit=100');
+            const normalized = Array.isArray(res?.data) ? res.data.map(normalizeApiLead) : [];
+            set({ leads: normalized });
+            return normalized;
+        },
+
+        fetchContacts: async () => {
+            if (!isApiAuthEnabled()) return get().contacts;
+            const res = await api.get('/contacts?limit=100');
+            const normalized = Array.isArray(res?.data) ? res.data.map(normalizeApiContact) : [];
+            set({ contacts: normalized });
+            return normalized;
+        },
+
         // Phase 05: CRM Contacts, Leads, Duplicate Handling & Lead Source Integrations (Strictly Tenant-Scoped)
         findDuplicateMatch: ({ email, phone, excludeLeadId = null, customerId = null }) => {
             let match = null;
@@ -1324,7 +1415,54 @@ const useAppStore = create((set, get) => {
             return match;
         },
 
-        addCrmLead: (leadData, { forceCreate = false } = {}) => {
+        addCrmLead: async (leadData, { forceCreate = false } = {}) => {
+            if (isApiAuthEnabled()) {
+                const targetCustomerId =
+                    leadData.customerId ||
+                    (get().selectedAccount?.id && get().selectedAccount.id !== 'platform'
+                        ? get().selectedAccount.id
+                        : undefined);
+                const normalizedPhone = normalizePhoneToE164(leadData.phone) || String(leadData.phone || '').trim();
+                const dup = !forceCreate
+                    ? detectDuplicateLead(
+                          { email: leadData.email, phone: normalizedPhone, customerId: targetCustomerId },
+                          get().leads,
+                          get().contacts
+                      )
+                    : null;
+                if (dup) {
+                    return { ok: false, duplicate: dup };
+                }
+
+                try {
+                    const res = await api.post('/leads', {
+                        ...(targetCustomerId ? { customerId: targetCustomerId } : {}),
+                        name: String(leadData.name || 'New Lead').trim(),
+                        phone: normalizedPhone,
+                        email: leadData.email ? String(leadData.email).trim() : null,
+                        country: leadData.country || leadData.interested_country || null,
+                        interestedCountry: leadData.interested_country || leadData.country || null,
+                        source: leadData.source || 'Manual',
+                        stage: toApiStage(leadData.stage || 'New'),
+                        consentStatus: toApiConsent(leadData.consentStatus || 'Consent Pending'),
+                        ...(leadData.assigned_to ? { assignedTo: leadData.assigned_to } : {}),
+                    });
+                    const created = normalizeApiLead(res?.data);
+                    set((state) => ({ leads: [created, ...state.leads] }));
+                    return { ok: true, lead: created };
+                } catch (err) {
+                    if (err?.status === 409) {
+                        const existing = get().leads.find((l) => l.phone === normalizedPhone);
+                        return {
+                            ok: false,
+                            duplicate: existing ? { existingLead: existing } : undefined,
+                            error: err.message,
+                        };
+                    }
+                    return { ok: false, error: err?.message || 'Failed to create lead.' };
+                }
+            }
+
             let outcome = { ok: false };
             set((state) => {
                 const targetCustomer =
@@ -1472,7 +1610,21 @@ const useAppStore = create((set, get) => {
             return outcome;
         },
 
-        mergeDuplicateLead: ({ existingLeadId, existingContactId = null, incomingLead }) => {
+        mergeDuplicateLead: async ({ existingLeadId, existingContactId = null, incomingLead }) => {
+            if (isApiAuthEnabled() && existingLeadId) {
+                const res = await api.patch(`/leads/${existingLeadId}`, {
+                    ...(incomingLead.name ? { name: incomingLead.name } : {}),
+                    ...(incomingLead.phone ? { phone: normalizePhoneToE164(incomingLead.phone) || incomingLead.phone } : {}),
+                    ...(incomingLead.email !== undefined ? { email: incomingLead.email || null } : {}),
+                    ...(incomingLead.country ? { country: incomingLead.country } : {}),
+                });
+                const updated = normalizeApiLead(res?.data);
+                set((state) => ({
+                    leads: state.leads.map((l) => (String(l.id) === String(existingLeadId) ? updated : l)),
+                }));
+                return updated;
+            }
+
             let mergedRecord = null;
             set((state) => {
                 const nowIso = new Date().toISOString();
@@ -1550,7 +1702,32 @@ const useAppStore = create((set, get) => {
             return mergedRecord;
         },
 
-        updateCrmLead: (leadId, updates) => {
+        updateCrmLead: async (leadId, updates) => {
+            if (isApiAuthEnabled()) {
+                const res = await api.patch(`/leads/${leadId}`, {
+                    ...(updates.name !== undefined ? { name: updates.name } : {}),
+                    ...(updates.phone !== undefined ? { phone: updates.phone } : {}),
+                    ...(updates.email !== undefined ? { email: updates.email || null } : {}),
+                    ...(updates.country !== undefined ? { country: updates.country } : {}),
+                    ...(updates.interested_country !== undefined
+                        ? { interestedCountry: updates.interested_country }
+                        : {}),
+                    ...(updates.source !== undefined ? { source: updates.source } : {}),
+                    ...(updates.stage !== undefined ? { stage: toApiStage(updates.stage) } : {}),
+                    ...(updates.consentStatus !== undefined
+                        ? { consentStatus: toApiConsent(updates.consentStatus) }
+                        : {}),
+                    ...(updates.next_followup_date !== undefined
+                        ? { nextFollowupAt: updates.next_followup_date || null }
+                        : {}),
+                });
+                const updated = normalizeApiLead(res?.data);
+                set((state) => ({
+                    leads: state.leads.map((l) => (String(l.id) === String(leadId) ? updated : l)),
+                }));
+                return updated;
+            }
+
             set((state) => {
                 let customerDelta = null;
                 const nextLeads = state.leads.map((lead) => {
@@ -1613,7 +1790,23 @@ const useAppStore = create((set, get) => {
             });
         },
 
-        assignCrmLead: (leadId, assigneeId) => {
+        assignCrmLead: async (leadId, assigneeId) => {
+            if (isApiAuthEnabled()) {
+                const res = await api.patch(`/leads/${leadId}/assign`, {
+                    assignedTo: assigneeId || null,
+                });
+                const updated = normalizeApiLead(res?.data);
+                const assignedUser = get().users.find((u) => u.id === assigneeId);
+                set((state) => ({
+                    leads: state.leads.map((l) =>
+                        String(l.id) === String(leadId)
+                            ? { ...updated, assigned_name: assignedUser?.name || updated.assigned_name }
+                            : l
+                    ),
+                }));
+                return updated;
+            }
+
             set((state) => {
                 const targetLead = state.leads.find((l) => String(l.id) === String(leadId));
                 if (!targetLead) return {};
@@ -1773,7 +1966,68 @@ const useAppStore = create((set, get) => {
             return summary;
         },
 
-        updateLeadSource: (sourceId, updates, customerId = null) => {
+        fetchLeadSources: async (customerId = null) => {
+            if (!isApiAuthEnabled()) return [];
+            const query = customerId && customerId !== 'All' && customerId !== 'platform'
+                ? `?customerId=${encodeURIComponent(customerId)}`
+                : '';
+            const res = await apiRequest(`/lead-sources${query}`);
+            const items = Array.isArray(res?.data) ? res.data.map((s) => ({
+                ...s,
+                id: s.sourceKey || s.id,
+                lastSync: s.lastSyncAt ? new Date(s.lastSyncAt).toLocaleString() : 'Never',
+            })) : [];
+            const resolvedTenant = customerId || get().selectedAccount?.id || get().user?.customerId || 'default';
+            set((state) => ({
+                leadSources: items,
+                leadSourcesByCustomer: {
+                    ...state.leadSourcesByCustomer,
+                    [resolvedTenant]: items,
+                },
+            }));
+            return items;
+        },
+
+        updateLeadSource: async (sourceId, updates, customerId = null) => {
+            if (isApiAuthEnabled()) {
+                const resolvedTenant = customerId || get().selectedAccount?.id || get().user?.customerId;
+                const query = resolvedTenant && resolvedTenant !== 'All' && resolvedTenant !== 'platform'
+                    ? `?customerId=${encodeURIComponent(resolvedTenant)}`
+                    : '';
+                const res = await apiRequest(`/lead-sources/${encodeURIComponent(sourceId)}${query}`, {
+                    method: 'PUT',
+                    body: {
+                        ...(updates.name !== undefined ? { name: updates.name } : {}),
+                        ...(updates.connected !== undefined ? { connected: updates.connected } : {}),
+                        ...(updates.enabled !== undefined ? { enabled: updates.enabled } : {}),
+                        ...(updates.config !== undefined ? { credentials: updates.config } : {}),
+                        ...(updates.fieldMapping !== undefined ? { fieldMapping: updates.fieldMapping } : {}),
+                    },
+                });
+                const updated = res?.data;
+                if (updated) {
+                    const normalized = {
+                        ...updated,
+                        id: updated.sourceKey || updated.id,
+                        lastSync: updated.lastSyncAt ? new Date(updated.lastSyncAt).toLocaleString() : 'Never',
+                    };
+                    set((state) => {
+                        const prev = state.leadSourcesByCustomer[resolvedTenant] || [];
+                        const exists = prev.some((s) => s.id === normalized.id);
+                        const nextList = exists
+                            ? prev.map((s) => (s.id === normalized.id ? normalized : s))
+                            : [...prev, normalized];
+                        return {
+                            leadSources: nextList,
+                            leadSourcesByCustomer: {
+                                ...state.leadSourcesByCustomer,
+                                [resolvedTenant]: nextList,
+                            },
+                        };
+                    });
+                }
+                return updated;
+            }
             set((state) => {
                 const resolvedTenant = customerId || (
                     state.selectedAccount?.id && state.selectedAccount.id !== 'platform'
@@ -1827,7 +2081,14 @@ const useAppStore = create((set, get) => {
             return updatedSource;
         },
 
-        toggleLeadSource: (sourceId, customerId = null) => {
+        toggleLeadSource: async (sourceId, customerId = null) => {
+            if (isApiAuthEnabled()) {
+                const state = get();
+                const resolvedTenant = customerId || state.selectedAccount?.id || state.user?.customerId;
+                const currentList = state.leadSourcesByCustomer[resolvedTenant] || state.leadSources || [];
+                const target = currentList.find((s) => s.id === sourceId || s.sourceKey === sourceId);
+                return await get().updateLeadSource(sourceId, { enabled: !(target?.enabled) }, resolvedTenant);
+            }
             set((state) => {
                 const resolvedTenant = customerId || (
                     state.selectedAccount?.id && state.selectedAccount.id !== 'platform'
@@ -2033,7 +2294,56 @@ const useAppStore = create((set, get) => {
         },
 
         // Persisted Meta & Google Ads per tenant (F4)
-        updateMetaAdsWorkspace: (customerId, updater) => {
+        fetchMetaAds: async (customerId = null) => {
+            if (!isApiAuthEnabled()) return null;
+            const resolvedTenant = customerId || get().selectedAccount?.id || get().user?.customerId;
+            const query = resolvedTenant && resolvedTenant !== 'All' && resolvedTenant !== 'platform'
+                ? `?customerId=${encodeURIComponent(resolvedTenant)}`
+                : '';
+            const res = await apiRequest(`/meta-ads${query}`);
+            const data = res?.data;
+            if (data && resolvedTenant) {
+                set((state) => ({
+                    metaAdsByCustomer: {
+                        ...state.metaAdsByCustomer,
+                        [resolvedTenant]: data,
+                    },
+                }));
+            }
+            return data;
+        },
+
+        updateMetaAdsWorkspace: async (customerId, updater) => {
+            if (isApiAuthEnabled()) {
+                const current = get().metaAdsByCustomer[customerId] || {
+                    connected: false,
+                    adAccountId: '',
+                    pageName: '',
+                    dailySpendCap: 100,
+                };
+                const nextWorkspace = typeof updater === 'function' ? updater(current) : { ...current, ...updater };
+                const query = customerId && customerId !== 'All' && customerId !== 'platform'
+                    ? `?customerId=${encodeURIComponent(customerId)}`
+                    : '';
+                const res = await apiRequest(`/meta-ads${query}`, {
+                    method: 'PUT',
+                    body: {
+                        ...(nextWorkspace.connected !== undefined ? { connected: Boolean(nextWorkspace.connected) } : {}),
+                        ...(nextWorkspace.adAccountId !== undefined ? { adAccountId: nextWorkspace.adAccountId || null } : {}),
+                        ...(nextWorkspace.pageName !== undefined ? { pageName: nextWorkspace.pageName || null } : {}),
+                        ...(nextWorkspace.dailySpendCap !== undefined ? { dailySpendCap: Number(nextWorkspace.dailySpendCap) } : {}),
+                        ...(nextWorkspace.conversionFeedback !== undefined ? { conversionFeedback: Boolean(nextWorkspace.conversionFeedback) } : {}),
+                    },
+                });
+                const saved = res?.data || nextWorkspace;
+                set((state) => ({
+                    metaAdsByCustomer: {
+                        ...state.metaAdsByCustomer,
+                        [customerId]: { ...nextWorkspace, ...saved },
+                    },
+                }));
+                return saved;
+            }
             set((state) => {
                 const current = state.metaAdsByCustomer[customerId] || {
                     connected: false,
@@ -2059,8 +2369,78 @@ const useAppStore = create((set, get) => {
             });
         },
 
-        // Phase 06: External Software Integrations (Customer-scoped, Frontend-only)
-        updateExternalIntegration: (customerId, softwareId, updates) => {
+        // Phase 06: External Software Integrations
+        fetchExternalIntegrations: async (customerId = null) => {
+            if (!isApiAuthEnabled()) return [];
+            const resolvedTenant = customerId || get().selectedAccount?.id || get().user?.customerId;
+            const query = resolvedTenant && resolvedTenant !== 'All' && resolvedTenant !== 'platform'
+                ? `?customerId=${encodeURIComponent(resolvedTenant)}`
+                : '';
+            const res = await apiRequest(`/external-integrations${query}`);
+            const items = Array.isArray(res?.data) ? res.data : [];
+            if (resolvedTenant) {
+                set((state) => ({
+                    externalIntegrationsByCustomer: {
+                        ...state.externalIntegrationsByCustomer,
+                        [resolvedTenant]: items,
+                    },
+                }));
+            }
+            return items;
+        },
+
+        createExternalIntegration: async (customerId, payload) => {
+            if (!isApiAuthEnabled()) return null;
+            const query = customerId && customerId !== 'All' && customerId !== 'platform'
+                ? `?customerId=${encodeURIComponent(customerId)}`
+                : '';
+            const res = await apiRequest(`/external-integrations${query}`, {
+                method: 'POST',
+                body: payload,
+            });
+            const created = res?.data;
+            if (created && customerId) {
+                set((state) => ({
+                    externalIntegrationsByCustomer: {
+                        ...state.externalIntegrationsByCustomer,
+                        [customerId]: [created, ...(state.externalIntegrationsByCustomer[customerId] || [])],
+                    },
+                }));
+            }
+            return created;
+        },
+
+        updateExternalIntegration: async (customerId, softwareId, updates) => {
+            if (isApiAuthEnabled()) {
+                const query = customerId && customerId !== 'All' && customerId !== 'platform'
+                    ? `?customerId=${encodeURIComponent(customerId)}`
+                    : '';
+                const res = await apiRequest(`/external-integrations/${softwareId}${query}`, {
+                    method: 'PATCH',
+                    body: {
+                        ...(updates.softwareName !== undefined ? { softwareName: updates.softwareName } : {}),
+                        ...(updates.category !== undefined ? { category: updates.category } : {}),
+                        ...(updates.apiEndpoint !== undefined ? { apiEndpoint: updates.apiEndpoint } : {}),
+                        ...(updates.authType !== undefined ? { authType: updates.authType } : {}),
+                        ...(updates.apiKey !== undefined ? { apiKey: updates.apiKey } : {}),
+                        ...(updates.enabled !== undefined ? { enabled: Boolean(updates.enabled) } : {}),
+                        ...(updates.mappings !== undefined ? { mappings: updates.mappings } : {}),
+                        ...(updates.syncPreferences !== undefined ? { syncPreferences: updates.syncPreferences } : {}),
+                    },
+                });
+                const saved = res?.data;
+                if (saved && customerId) {
+                    set((state) => ({
+                        externalIntegrationsByCustomer: {
+                            ...state.externalIntegrationsByCustomer,
+                            [customerId]: (state.externalIntegrationsByCustomer[customerId] || []).map((item) =>
+                                item.id === softwareId ? saved : item
+                            ),
+                        },
+                    }));
+                }
+                return saved;
+            }
             set((state) => {
                 const custObj = state.customers.find((c) => c.id === customerId) || state.customers[0];
                 const currentList =
@@ -2078,7 +2458,14 @@ const useAppStore = create((set, get) => {
             });
         },
 
-        toggleExternalIntegration: (customerId, softwareId) => {
+        toggleExternalIntegration: async (customerId, softwareId) => {
+            if (isApiAuthEnabled()) {
+                const list = get().externalIntegrationsByCustomer[customerId] || [];
+                const target = list.find((i) => i.id === softwareId);
+                return await get().updateExternalIntegration(customerId, softwareId, {
+                    enabled: !(target?.enabled),
+                });
+            }
             set((state) => {
                 const custObj = state.customers.find((c) => c.id === customerId) || state.customers[0];
                 const currentList =
@@ -2094,6 +2481,23 @@ const useAppStore = create((set, get) => {
                 localStorage.setItem('demo_external_integrations', JSON.stringify(nextMap));
                 return { externalIntegrationsByCustomer: nextMap };
             });
+        },
+
+        deleteExternalIntegration: async (customerId, softwareId) => {
+            if (isApiAuthEnabled()) {
+                const query = customerId && customerId !== 'All' && customerId !== 'platform'
+                    ? `?customerId=${encodeURIComponent(customerId)}`
+                    : '';
+                await apiRequest(`/external-integrations/${softwareId}${query}`, { method: 'DELETE' });
+                set((state) => ({
+                    externalIntegrationsByCustomer: {
+                        ...state.externalIntegrationsByCustomer,
+                        [customerId]: (state.externalIntegrationsByCustomer[customerId] || []).filter(
+                            (item) => item.id !== softwareId
+                        ),
+                    },
+                }));
+            }
         },
 
         testExternalIntegrationConnection: (customerId, softwareId, simulateFailure = false) => {
@@ -2152,7 +2556,23 @@ const useAppStore = create((set, get) => {
             return outcome;
         },
 
-        runExternalSoftwareSync: (customerId, softwareId, simulatePartialFailure = false) => {
+        runExternalSoftwareSync: async (customerId, softwareId, simulatePartialFailure = false) => {
+            if (isApiAuthEnabled()) {
+                const query = customerId && customerId !== 'All' && customerId !== 'platform'
+                    ? `?customerId=${encodeURIComponent(customerId)}`
+                    : '';
+                const res = await apiRequest(`/external-integrations/${softwareId}/sync${query}`, {
+                    method: 'POST',
+                });
+                const logEntry = res?.data;
+                await get().fetchExternalIntegrations(customerId);
+                if (logEntry) {
+                    set((state) => ({
+                        externalSyncLogs: [logEntry, ...state.externalSyncLogs],
+                    }));
+                }
+                return { ok: true, logEntry };
+            }
             let result = { ok: false };
             set((state) => {
                 const custObj = state.customers.find((c) => c.id === customerId) || state.customers[0];
@@ -2307,7 +2727,93 @@ const useAppStore = create((set, get) => {
         // PHASE 07 — Google Business & Scraper Actions
         // ====================================================================
 
-        updateGoogleBusinessProfile: (customerId, updates) => {
+        fetchGoogleBusinessProfile: async (customerId = null) => {
+            if (!isApiAuthEnabled()) return null;
+            const resolvedTenant = customerId || get().selectedAccount?.id || get().user?.customerId;
+            const query = resolvedTenant && resolvedTenant !== 'All' && resolvedTenant !== 'platform'
+                ? `?customerId=${encodeURIComponent(resolvedTenant)}`
+                : '';
+            const res = await apiRequest(`/google-business${query}`);
+            const profile = res?.data;
+            if (profile && resolvedTenant) {
+                set((state) => ({
+                    googleBusinessProfilesByCustomer: {
+                        ...state.googleBusinessProfilesByCustomer,
+                        [resolvedTenant]: profile,
+                    },
+                }));
+            }
+            return profile;
+        },
+
+        fetchGooglePlacesSearches: async (customerId = null) => {
+            if (!isApiAuthEnabled()) return [];
+            const resolvedTenant = customerId || get().selectedAccount?.id || get().user?.customerId;
+            const query = resolvedTenant && resolvedTenant !== 'All' && resolvedTenant !== 'platform'
+                ? `?customerId=${encodeURIComponent(resolvedTenant)}`
+                : '';
+            const res = await apiRequest(`/google-places/searches${query}`);
+            const searches = Array.isArray(res?.data) ? res.data : [];
+            if (resolvedTenant) {
+                set((state) => ({
+                    scraperExecutionHistoryByCustomer: {
+                        ...state.scraperExecutionHistoryByCustomer,
+                        [resolvedTenant]: searches,
+                    },
+                }));
+            }
+            return searches;
+        },
+
+        runGooglePlacesSearch: async (customerId, payload) => {
+            if (!isApiAuthEnabled()) return null;
+            const query = customerId && customerId !== 'All' && customerId !== 'platform'
+                ? `?customerId=${encodeURIComponent(customerId)}`
+                : '';
+            const res = await apiRequest(`/google-places/search${query}`, {
+                method: 'POST',
+                body: {
+                    keyword: payload.keyword,
+                    ...(payload.category ? { category: payload.category } : {}),
+                    ...(payload.location ? { location: payload.location } : {}),
+                },
+            });
+            const created = res?.data;
+            const searchRecord = created?.search || created;
+            if (searchRecord && customerId) {
+                set((state) => ({
+                    scraperExecutionHistoryByCustomer: {
+                        ...state.scraperExecutionHistoryByCustomer,
+                        [customerId]: [searchRecord, ...(state.scraperExecutionHistoryByCustomer[customerId] || [])],
+                    },
+                }));
+            }
+            return created;
+        },
+
+        updateGoogleBusinessProfile: async (customerId, updates) => {
+            if (isApiAuthEnabled()) {
+                const query = customerId && customerId !== 'All' && customerId !== 'platform'
+                    ? `?customerId=${encodeURIComponent(customerId)}`
+                    : '';
+                const res = await apiRequest(`/google-business${query}`, {
+                    method: 'PUT',
+                    body: {
+                        ...(updates.status ? { status: updates.status } : {}),
+                        ...(updates.googleEmail !== undefined ? { googleEmail: updates.googleEmail } : {}),
+                        ...(updates.placeId !== undefined ? { placeId: updates.placeId } : {}),
+                        ...(updates.locationName !== undefined ? { locationName: updates.locationName } : {}),
+                    },
+                });
+                const saved = res?.data;
+                set((state) => ({
+                    googleBusinessProfilesByCustomer: {
+                        ...state.googleBusinessProfilesByCustomer,
+                        [customerId]: saved,
+                    },
+                }));
+                return saved;
+            }
             let updatedProfile = null;
             set((state) => {
                 const current = state.googleBusinessProfilesByCustomer[customerId] || {
@@ -2326,7 +2832,15 @@ const useAppStore = create((set, get) => {
             return updatedProfile;
         },
 
-        connectGoogleBusiness: (customerId, profileData = {}) => {
+        connectGoogleBusiness: async (customerId, profileData = {}) => {
+            if (isApiAuthEnabled()) {
+                return await get().updateGoogleBusinessProfile(customerId, {
+                    status: 'connected',
+                    googleEmail: profileData.googleEmail || null,
+                    placeId: profileData.placeId || null,
+                    locationName: profileData.locationName || null,
+                });
+            }
             let resultProfile = null;
             set((state) => {
                 const targetCustomer = state.customers.find((c) => c.id === customerId);
@@ -2365,7 +2879,12 @@ const useAppStore = create((set, get) => {
             return resultProfile;
         },
 
-        disconnectGoogleBusiness: (customerId) => {
+        disconnectGoogleBusiness: async (customerId) => {
+            if (isApiAuthEnabled()) {
+                return await get().updateGoogleBusinessProfile(customerId, {
+                    status: 'disconnected',
+                });
+            }
             let disconnectedProfile = null;
             set((state) => {
                 const current = state.googleBusinessProfilesByCustomer[customerId];
@@ -2766,25 +3285,30 @@ const useAppStore = create((set, get) => {
             });
         },
 
-        logout: () => {
-            if (isApiAuthEnabled()) {
-                api.post('/auth/logout').catch(() => {})
+        logout: async () => {
+            try {
+                if (isApiAuthEnabled()) {
+                    await api.post('/auth/logout');
+                }
+            } catch {
+                // Always clear local session even if server logout call fails
+            } finally {
+                clearAccessToken();
+                localStorage.removeItem('token');
+                localStorage.removeItem('refreshToken');
+                localStorage.removeItem('user');
+                localStorage.removeItem('role');
+                localStorage.removeItem('demo_customer_account');
+                set({
+                    isAuthenticated: false,
+                    user: null,
+                    selectedAccount: null,
+                    role: 'Super Admin',
+                    userId: null,
+                    searchTerm: '',
+                });
+                window.location.href = '/login';
             }
-            clearAccessToken();
-            localStorage.removeItem('token');
-            localStorage.removeItem('refreshToken');
-            localStorage.removeItem('user');
-            localStorage.removeItem('role');
-            localStorage.removeItem('demo_customer_account');
-            set({
-                isAuthenticated: false,
-                user: null,
-                selectedAccount: null,
-                role: 'Super Admin',
-                userId: null,
-                searchTerm: '',
-            });
-            window.location.href = '/login';
         },
 
         setCountry: (country) => set({ country }),

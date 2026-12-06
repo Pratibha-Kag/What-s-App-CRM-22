@@ -21,6 +21,7 @@ const SalesAgent = () => {
         activityFilter,
         connectionTesting,
         connectionTestResult,
+        fetchAiAgent,
         toggleAgent,
         toggleAutomation,
         selectProvider,
@@ -47,6 +48,10 @@ const SalesAgent = () => {
 
     const stats = getDashboardStats();
     const activeProvider = providers[config.selectedProvider] || providers.chatgpt;
+
+    useEffect(() => {
+        fetchAiAgent();
+    }, [fetchAiAgent]);
 
     // Scroll to bottom of chat
     useEffect(() => {

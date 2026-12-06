@@ -53,6 +53,13 @@ export class ContactsController {
     sendSuccess(res, updated);
   };
 
+  remove = async (req: Request, res: Response): Promise<void> => {
+    const actor = getContactActor(req);
+    const { id } = contactIdParamsSchema.parse(req.params);
+    await this.contactsService.remove(id, actor);
+    sendSuccess(res, { deleted: true });
+  };
+
   exportCsv = async (req: Request, res: Response): Promise<void> => {
     const actor = getContactActor(req);
     const query = listContactsQuerySchema.parse(req.query);

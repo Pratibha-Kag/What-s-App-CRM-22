@@ -304,6 +304,7 @@ const ExternalSoftwareIntegrations = () => {
         selectedAccount,
         customers,
         externalIntegrationsByCustomer,
+        fetchExternalIntegrations,
         externalSyncLogs,
         externalSyncPreview,
         updateExternalIntegration,
@@ -333,6 +334,12 @@ const ExternalSoftwareIntegrations = () => {
     const [syncingSoftwareId, setSyncingSoftwareId] = useState(null);
     const [syncProgress, setSyncProgress] = useState(0);
     const [simulateSyncError, setSimulateSyncError] = useState(false);
+
+    useEffect(() => {
+        fetchExternalIntegrations(activeCustomerId).catch((err) => {
+            toast.error(err?.message || 'Failed to load external integrations');
+        });
+    }, [fetchExternalIntegrations, activeCustomerId]);
     const [lastSyncBanner, setLastSyncBanner] = useState(null);
 
     // F2 Spec: REST API, Webhooks, Reconciliation & Backfill States

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
     Search, Plus, Trash2, Edit3, MessageSquareQuote, CheckSquare, 
@@ -15,6 +15,7 @@ import { toast } from '../components/ui/Toast';
 const TemplatesLibrary = () => {
     const {
         templates,
+        fetchTemplates,
         searchQuery,
         setSearchQuery,
         categoryFilter,
@@ -35,6 +36,10 @@ const TemplatesLibrary = () => {
     const [languageFilter, setLanguageFilter] = useState('All');
     const [currentPage, setCurrentPage] = useState(1);
     const pageSize = 8;
+
+    useEffect(() => {
+        fetchTemplates();
+    }, [fetchTemplates]);
 
     const stats = getStats();
 
@@ -69,15 +74,23 @@ const TemplatesLibrary = () => {
     );
 
     // Quick duplicate action
-    const handleDuplicate = (tpl) => {
-        duplicateTemplate(tpl.id);
-        toast.success(`Duplicated "${tpl.title || tpl.name}" as new Draft.`);
+    const handleDuplicate = async (tpl) => {
+        try {
+            await duplicateTemplate(tpl.id);
+            toast.success(`Duplicated "${tpl.title || tpl.name}" as new Draft.`);
+        } catch (err) {
+            toast.error(err?.message || 'Failed to duplicate template');
+        }
     };
 
     // Quick submit action
-    const handleSubmit = (tpl) => {
-        submitForApproval(tpl.id);
-        toast.info(`Submitted "${tpl.title || tpl.name}" for Meta approval review.`);
+    const handleSubmit = async (tpl) => {
+        try {
+            await submitForApproval(tpl.id);
+            toast.info(`Submitted "${tpl.title || tpl.name}" for Meta approval review.`);
+        } catch (err) {
+            toast.error(err?.message || 'Failed to submit template');
+        }
     };
 
     // Quick simulate approval

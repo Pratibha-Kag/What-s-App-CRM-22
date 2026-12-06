@@ -6,6 +6,7 @@ import {
   createCampaignDtoSchema,
   importAudienceCsvDtoSchema,
   listCampaignsQuerySchema,
+  updateCampaignDtoSchema,
 } from './campaigns.dto';
 import type { CampaignActorContext, CampaignsService } from './campaigns.service';
 
@@ -35,6 +36,21 @@ export class CampaignsController {
     const dto = createCampaignDtoSchema.parse(req.body);
     const created = await this.campaignsService.create(dto, actor);
     sendSuccess(res, created, 201);
+  };
+
+  update = async (req: Request, res: Response): Promise<void> => {
+    const actor = getCampaignActor(req);
+    const { id } = campaignIdParamsSchema.parse(req.params);
+    const dto = updateCampaignDtoSchema.parse(req.body);
+    const updated = await this.campaignsService.update(id, dto, actor);
+    sendSuccess(res, updated);
+  };
+
+  remove = async (req: Request, res: Response): Promise<void> => {
+    const actor = getCampaignActor(req);
+    const { id } = campaignIdParamsSchema.parse(req.params);
+    await this.campaignsService.remove(id, actor);
+    sendSuccess(res, { deleted: true });
   };
 
   send = async (req: Request, res: Response): Promise<void> => {
@@ -76,5 +92,12 @@ export class CampaignsController {
     const dto = importAudienceCsvDtoSchema.parse(req.body);
     const result = await this.campaignsService.importAudienceCsv(dto, actor);
     sendSuccess(res, result, 201);
+  };
+
+  deleteAudience = async (req: Request, res: Response): Promise<void> => {
+    const actor = getCampaignActor(req);
+    const { id } = campaignIdParamsSchema.parse(req.params);
+    await this.campaignsService.deleteAudience(id, actor);
+    sendSuccess(res, { deleted: true });
   };
 }

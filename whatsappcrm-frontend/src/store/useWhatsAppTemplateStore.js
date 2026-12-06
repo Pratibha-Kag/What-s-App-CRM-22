@@ -1,9 +1,18 @@
 import { create } from 'zustand';
+import { apiRequest, isApiAuthEnabled } from '../services/api';
 import { initialWhatsAppTemplates } from '../mock/whatsapp/mockWhatsAppTemplates';
 
 const TEMPLATES_STORAGE_KEY = 'whatsapp_crm_templates_dev1_v1';
 
 const loadPersistedTemplates = () => {
+    if (isApiAuthEnabled()) {
+        try {
+            localStorage.removeItem(TEMPLATES_STORAGE_KEY);
+        } catch {
+            // ignore storage cleanup errors
+        }
+        return [];
+    }
     try {
         const item = localStorage.getItem(TEMPLATES_STORAGE_KEY);
         if (item) {
@@ -19,6 +28,7 @@ const loadPersistedTemplates = () => {
 };
 
 const persistTemplates = (templates) => {
+    if (isApiAuthEnabled()) return;
     try {
         localStorage.setItem(TEMPLATES_STORAGE_KEY, JSON.stringify(templates));
     } catch (err) {
@@ -37,6 +47,25 @@ const useWhatsAppTemplateStore = create((set, get) => ({
     isDeleteModalOpen: false,
     templateToDelete: null,
     editingTemplate: null,
+    loadingTemplates: false,
+    templatesError: null,
+
+    fetchTemplates: async (customerId = null) => {
+        if (!isApiAuthEnabled()) return get().templates;
+        set({ loadingTemplates: true, templatesError: null });
+        try {
+            const query = customerId && customerId !== 'All' && customerId !== 'platform'
+                ? `?limit=100&customerId=${encodeURIComponent(customerId)}`
+                : '?limit=100';
+            const res = await apiRequest(`/templates${query}`);
+            const items = Array.isArray(res?.data) ? res.data : [];
+            set({ templates: items, loadingTemplates: false, templatesError: null });
+            return items;
+        } catch (err) {
+            set({ loadingTemplates: false, templatesError: err.message || 'Failed to load templates' });
+            return [];
+        }
+    },
 
     // Filter & Search Actions
     setSearchQuery: (query) => set({ searchQuery: query }),
@@ -72,7 +101,49 @@ const useWhatsAppTemplateStore = create((set, get) => ({
     }),
 
     // CRUD Actions
-    addTemplate: (formData, submitForApproval = false) => {
+    addTemplate: async (formData, submitForApproval = false) => {
+        if (isApiAuthEnabled()) {
+            const normalizedName = (formData.name || 'new_template')
+                .toLowerCase()
+                .replace(/\s+/g, '_')
+                .replace(/[^a-z0-9_]/g, '');
+            const payload = {
+                ...(formData.customerId && formData.customerId !== 'All' && formData.customerId !== 'platform'
+                    ? { customerId: formData.customerId }
+                    : {}),
+                name: normalizedName,
+                title: formData.title || formData.name || 'Untitled Template',
+                category: formData.category || 'Utility',
+                language: formData.language || 'en_US',
+                header: formData.header?.text ? { type: 'TEXT', text: formData.header.text } : null,
+                body: formData.body || '',
+                footer: formData.footer || null,
+                variables: Array.isArray(formData.variables)
+                    ? formData.variables
+                          .map((v) => (typeof v === 'string' ? v : (v?.sample || v?.description || v?.key || '')))
+                          .filter(Boolean)
+                    : [],
+                buttons: Array.isArray(formData.buttons) ? formData.buttons : [],
+            };
+            const res = await apiRequest('/templates', {
+                method: 'POST',
+                body: payload,
+            });
+            let created = res?.data;
+            if (submitForApproval && created?.id) {
+                const subRes = await apiRequest(`/templates/${created.id}/submit`, {
+                    method: 'POST',
+                });
+                created = subRes?.data || created;
+            }
+            set((state) => ({
+                templates: [created, ...state.templates],
+                isCreateModalOpen: false,
+                editingTemplate: null,
+            }));
+            return created;
+        }
+
         const newTemplate = {
             id: 'tmpl-' + Date.now(),
             customerId: formData.customerId || 'cust-001',
@@ -104,7 +175,46 @@ const useWhatsAppTemplateStore = create((set, get) => ({
         return newTemplate;
     },
 
-    updateTemplate: (templateId, formData, submitForApproval = false) => {
+    updateTemplate: async (templateId, formData, submitForApproval = false) => {
+        if (isApiAuthEnabled()) {
+            const payload = {
+                ...(formData.title !== undefined ? { title: formData.title } : {}),
+                ...(formData.category !== undefined ? { category: formData.category } : {}),
+                ...(formData.header !== undefined
+                    ? { header: formData.header?.text ? { type: 'TEXT', text: formData.header.text } : null }
+                    : {}),
+                ...(formData.body !== undefined ? { body: formData.body } : {}),
+                ...(formData.footer !== undefined ? { footer: formData.footer || null } : {}),
+                ...(formData.variables !== undefined
+                    ? {
+                          variables: Array.isArray(formData.variables)
+                              ? formData.variables
+                                    .map((v) => (typeof v === 'string' ? v : (v?.sample || v?.description || v?.key || '')))
+                                    .filter(Boolean)
+                              : [],
+                      }
+                    : {}),
+                ...(formData.buttons !== undefined ? { buttons: formData.buttons } : {}),
+            };
+            const res = await apiRequest(`/templates/${templateId}`, {
+                method: 'PATCH',
+                body: payload,
+            });
+            let updated = res?.data;
+            if (submitForApproval && updated?.id) {
+                const subRes = await apiRequest(`/templates/${updated.id}/submit`, {
+                    method: 'POST',
+                });
+                updated = subRes?.data || updated;
+            }
+            set((state) => ({
+                templates: state.templates.map((tpl) => (tpl.id === templateId ? updated : tpl)),
+                isCreateModalOpen: false,
+                editingTemplate: null,
+            }));
+            return updated;
+        }
+
         set((state) => {
             const nextTemplates = state.templates.map((tpl) => {
                 if (tpl.id === templateId) {
@@ -147,7 +257,19 @@ const useWhatsAppTemplateStore = create((set, get) => ({
         });
     },
 
-    deleteTemplate: (templateId) => {
+    deleteTemplate: async (templateId) => {
+        if (isApiAuthEnabled()) {
+            await apiRequest(`/templates/${templateId}`, {
+                method: 'DELETE',
+            });
+            set((state) => ({
+                templates: state.templates.filter((tpl) => tpl.id !== templateId),
+                isDeleteModalOpen: false,
+                templateToDelete: null,
+            }));
+            return;
+        }
+
         set((state) => {
             const nextTemplates = state.templates.filter((tpl) => tpl.id !== templateId);
             persistTemplates(nextTemplates);
@@ -159,12 +281,27 @@ const useWhatsAppTemplateStore = create((set, get) => ({
         });
     },
 
-    duplicateTemplate: (templateId) => {
+    duplicateTemplate: async (templateId) => {
         const state = get();
         const original = state.templates.find((tpl) => tpl.id === templateId);
         if (!original) return;
 
         const copyName = `${original.name}_copy_${Math.floor(Math.random() * 900 + 100)}`;
+        if (isApiAuthEnabled()) {
+            return await get().addTemplate({
+                customerId: original.customerId,
+                name: copyName,
+                title: `[Copy] ${original.title || original.name}`,
+                category: original.category,
+                language: original.language || 'en_US',
+                header: original.header,
+                body: original.body,
+                footer: original.footer,
+                variables: original.variables,
+                buttons: original.buttons,
+            }, false);
+        }
+
         const duplicated = {
             ...original,
             id: 'tmpl-' + Date.now(),
@@ -185,7 +322,18 @@ const useWhatsAppTemplateStore = create((set, get) => ({
         return duplicated;
     },
 
-    submitForApproval: (templateId) => {
+    submitForApproval: async (templateId) => {
+        if (isApiAuthEnabled()) {
+            const res = await apiRequest(`/templates/${templateId}/submit`, {
+                method: 'POST',
+            });
+            const updated = res?.data;
+            set((state) => ({
+                templates: state.templates.map((tpl) => (tpl.id === templateId ? updated : tpl)),
+            }));
+            return updated;
+        }
+
         set((state) => {
             const nextTemplates = state.templates.map((tpl) => {
                 if (tpl.id === templateId) {

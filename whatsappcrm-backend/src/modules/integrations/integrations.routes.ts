@@ -13,6 +13,8 @@ import {
   createExternalIntegrationDtoSchema,
   createInstagramRuleDtoSchema,
   IntegrationsService,
+  updateExternalIntegrationDtoSchema,
+  updateInstagramRuleDtoSchema,
   upsertLeadSourceDtoSchema,
   upsertMetaAdsDtoSchema,
 } from './integrations.service';
@@ -96,6 +98,16 @@ export function createExternalIntegrationsRouter(
     const dto = createExternalIntegrationDtoSchema.parse(req.body);
     sendSuccess(res, await service.createExternalIntegration(dto, getActor(req)), 201);
   }));
+  router.patch('/:id', asyncHandler(async (req, res) => {
+    const { id } = uuidParamsSchema.parse(req.params);
+    const dto = updateExternalIntegrationDtoSchema.parse(req.body);
+    sendSuccess(res, await service.updateExternalIntegration(id, dto, getActor(req)));
+  }));
+  router.delete('/:id', asyncHandler(async (req, res) => {
+    const { id } = uuidParamsSchema.parse(req.params);
+    await service.deleteExternalIntegration(id, getActor(req));
+    sendSuccess(res, { deleted: true });
+  }));
   router.post('/:id/sync', asyncHandler(async (req, res) => {
     const { id } = uuidParamsSchema.parse(req.params);
     sendSuccess(res, await service.triggerExternalSync(id, getActor(req)), 201);
@@ -121,10 +133,18 @@ export function createInstagramRouter(options: CreateIntegrationsRouterOptions =
     const dto = createInstagramRuleDtoSchema.parse(req.body);
     sendSuccess(res, await service.createInstagramRule(dto, getActor(req)), 201);
   }));
+  router.patch('/comment-rules/:id', asyncHandler(async (req, res) => {
+    const { id } = uuidParamsSchema.parse(req.params);
+    const dto = updateInstagramRuleDtoSchema.parse(req.body);
+    sendSuccess(res, await service.updateInstagramRule(id, dto, getActor(req)));
+  }));
   router.delete('/comment-rules/:id', asyncHandler(async (req, res) => {
     const { id } = uuidParamsSchema.parse(req.params);
     await service.deleteInstagramRule(id, getActor(req));
     sendSuccess(res, { deleted: true });
+  }));
+  router.get('/logs', asyncHandler(async (req, res) => {
+    sendSuccess(res, await service.listInstagramLogs(getActor(req)));
   }));
 
   return router;

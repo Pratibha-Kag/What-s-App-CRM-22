@@ -43,6 +43,8 @@ const SimpleInbox = () => {
         messagesStore,
         selectedConvId,
         setSelectedConvId,
+        fetchInboxData,
+        loadingInbox,
         searchTerm,
         setSearchTerm,
         filterTab,
@@ -78,6 +80,10 @@ const SimpleInbox = () => {
     const [inboxViewMode, setInboxViewMode] = useState('chat'); // 'chat' | 'notes' (WA-5)
     const [newInternalNote, setNewInternalNote] = useState('');
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+
+    useEffect(() => {
+        fetchInboxData(scopedTenantId);
+    }, [fetchInboxData, scopedTenantId]);
     const [newTagInput, setNewTagInput] = useState('');
     const [searchParams, setSearchParams] = useSearchParams();
     const messagesEndRef = useRef(null);
@@ -146,7 +152,7 @@ const SimpleInbox = () => {
         }
     };
 
-    const handleSend = (e) => {
+    const handleSend = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
         if (!newMessage.trim() || !selectedConv) return;
 
@@ -157,21 +163,30 @@ const SimpleInbox = () => {
         }
 
         const text = newMessage.trim();
-        sendMessage(selectedConv.id, text);
-        setNewMessage('');
+        try {
+            await sendMessage(selectedConv.id, text);
+            setNewMessage('');
 
-        if (textareaRef.current) {
-            textareaRef.current.style.height = 'auto';
+            if (textareaRef.current) {
+                textareaRef.current.style.height = 'auto';
+            }
+        } catch (err) {
+            toast.error(err?.message || 'Failed to send message');
         }
     };
 
     // Retry a failed message
-    const handleRetry = (msgId) => {
+    const handleRetry = async (msgId) => {
         if (!selectedConv) return;
         setRetryingMsgId(msgId);
-        retryMessage(selectedConv.id, msgId);
-        toast.info('Retrying message delivery...');
-        setTimeout(() => setRetryingMsgId(null), 1200);
+        try {
+            await retryMessage(selectedConv.id, msgId);
+            toast.info('Retrying message delivery...');
+        } catch (err) {
+            toast.error(err?.message || 'Failed to retry message');
+        } finally {
+            setRetryingMsgId(null);
+        }
     };
 
     // Trigger demo failed message

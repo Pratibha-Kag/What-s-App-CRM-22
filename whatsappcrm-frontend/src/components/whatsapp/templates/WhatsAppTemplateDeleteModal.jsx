@@ -15,9 +15,13 @@ const WhatsAppTemplateDeleteModal = () => {
 
     if (!isDeleteModalOpen || !templateToDelete) return null;
 
-    const handleConfirm = () => {
-        deleteTemplate(templateToDelete.id);
-        toast.info(`Template "${templateToDelete.title || templateToDelete.name}" deleted.`);
+    const handleConfirm = async () => {
+        try {
+            await deleteTemplate(templateToDelete.id);
+            toast.info(`Template "${templateToDelete.title || templateToDelete.name}" deleted.`);
+        } catch (err) {
+            toast.error(err?.message || 'Failed to delete template');
+        }
     };
 
     return createPortal(

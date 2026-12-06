@@ -23,6 +23,7 @@ import PaymentAutomationSection from '../../components/whatsapp/automations/Paym
 const AutomationsPage = () => {
     const {
         automations,
+        fetchAutomationsData,
         activeTab,
         setActiveTab,
         searchQuery,
@@ -48,6 +49,10 @@ const AutomationsPage = () => {
     const [isTriggerMenuOpen, setIsTriggerMenuOpen] = useState(false);
     const [isPresetMenuOpen, setIsPresetMenuOpen] = useState(false);
     const presetMenuRef = useRef(null);
+
+    useEffect(() => {
+        fetchAutomationsData();
+    }, [fetchAutomationsData]);
 
     useEffect(() => {
         if (!isPresetMenuOpen) return;

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
     Send, Plus, Search, Filter, Layers, Users, Clock, 
     CheckCircle2, AlertTriangle, Play, Pause, Copy, Trash2, 
@@ -17,6 +17,7 @@ import CampaignCancelModal from '../../components/whatsapp/campaigns/CampaignCan
 const CampaignsPage = () => {
     const {
         campaigns,
+        fetchCampaigns,
         searchQuery,
         statusFilter,
         typeFilter,
@@ -37,10 +38,15 @@ const CampaignsPage = () => {
         getOverallStats
     } = useWhatsAppCampaignStore();
 
-    const { audiences } = useWhatsAppAudienceStore();
+    const { audiences, fetchAudiences } = useWhatsAppAudienceStore();
     const { role, user, selectedAccount } = useAppStore();
     const isSuperAdmin = normalizeRoleKey(role) === 'SUPER_ADMIN';
     const scopedTenantId = resolveScopedCustomerId(role, selectedAccount, 'All', user);
+
+    useEffect(() => {
+        fetchCampaigns(scopedTenantId);
+        fetchAudiences(scopedTenantId);
+    }, [fetchCampaigns, fetchAudiences, scopedTenantId]);
 
     const overallStats = getOverallStats();
 

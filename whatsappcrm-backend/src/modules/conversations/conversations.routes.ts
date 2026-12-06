@@ -25,6 +25,7 @@ export function createConversationsRouter(
   router.use(authenticate, enforceTenantScope());
 
   router.get('/', asyncHandler(controller.list));
+  router.post('/', asyncHandler(controller.create));
   router.patch('/:id', asyncHandler(controller.update));
   router.get('/:id/messages', asyncHandler(controller.listMessages));
   router.post('/:id/messages', asyncHandler(controller.sendMessage));

@@ -48,6 +48,20 @@ export const createInstagramRuleDtoSchema = z
   })
   .strict();
 
+export const updateExternalIntegrationDtoSchema = createExternalIntegrationDtoSchema
+  .partial()
+  .strict()
+  .refine((val) => Object.keys(val).length > 0, {
+    message: 'At least one field must be provided to update external integration',
+  });
+
+export const updateInstagramRuleDtoSchema = createInstagramRuleDtoSchema
+  .partial()
+  .strict()
+  .refine((val) => Object.keys(val).length > 0, {
+    message: 'At least one field must be provided to update Instagram rule',
+  });
+
 export interface IntegrationActorContext {
   userId: string;
   role: ActiveRole;
@@ -331,5 +345,109 @@ export class IntegrationsService {
     });
     if (!existing) throw new NotFoundError('Instagram comment rule not found');
     await prisma.instagramCommentRule.delete({ where: { id } });
+  }
+
+  async updateExternalIntegration(
+    id: string,
+    dto: z.infer<typeof updateExternalIntegrationDtoSchema>,
+    actor: IntegrationActorContext
+  ) {
+    const prisma = this.getPrisma();
+    const existing = await prisma.externalIntegration.findFirst({
+      where: {
+        id,
+        deletedAt: null,
+        ...(actor.role !== ACTIVE_ROLES.SUPER_ADMIN && actor.tenantCustomerId
+          ? { customerId: actor.tenantCustomerId }
+          : {}),
+      },
+      select: { id: true },
+    });
+    if (!existing) throw new NotFoundError('External integration not found');
+
+    return prisma.externalIntegration.update({
+      where: { id: existing.id },
+      data: {
+        ...(dto.softwareName !== undefined ? { softwareName: dto.softwareName } : {}),
+        ...(dto.category !== undefined ? { category: dto.category } : {}),
+        ...(dto.apiEndpoint !== undefined ? { apiEndpoint: dto.apiEndpoint } : {}),
+        ...(dto.authType !== undefined ? { authType: dto.authType } : {}),
+        ...(dto.apiKey !== undefined ? { apiKeyEncrypted: encryptSecret(dto.apiKey, this.env), connected: true } : {}),
+        ...(dto.enabled !== undefined ? { enabled: dto.enabled } : {}),
+        ...(dto.mappings !== undefined ? { mappings: dto.mappings as Prisma.InputJsonValue } : {}),
+        ...(dto.syncPreferences !== undefined ? { syncPreferences: dto.syncPreferences as Prisma.InputJsonValue } : {}),
+      },
+      select: {
+        id: true,
+        customerId: true,
+        softwareName: true,
+        category: true,
+        apiEndpoint: true,
+        authType: true,
+        connected: true,
+        enabled: true,
+        lastSyncAt: true,
+        lastSyncStatus: true,
+        mappings: true,
+        syncPreferences: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  async deleteExternalIntegration(id: string, actor: IntegrationActorContext) {
+    const prisma = this.getPrisma();
+    const existing = await prisma.externalIntegration.findFirst({
+      where: {
+        id,
+        deletedAt: null,
+        ...(actor.role !== ACTIVE_ROLES.SUPER_ADMIN && actor.tenantCustomerId
+          ? { customerId: actor.tenantCustomerId }
+          : {}),
+      },
+      select: { id: true },
+    });
+    if (!existing) throw new NotFoundError('External integration not found');
+    await prisma.externalIntegration.update({
+      where: { id: existing.id },
+      data: { deletedAt: new Date() },
+    });
+  }
+
+  async updateInstagramRule(
+    id: string,
+    dto: z.infer<typeof updateInstagramRuleDtoSchema>,
+    actor: IntegrationActorContext
+  ) {
+    const prisma = this.getPrisma();
+    const existing = await prisma.instagramCommentRule.findFirst({
+      where: {
+        id,
+        ...(actor.role !== ACTIVE_ROLES.SUPER_ADMIN && actor.tenantCustomerId
+          ? { customerId: actor.tenantCustomerId }
+          : {}),
+      },
+      select: { id: true },
+    });
+    if (!existing) throw new NotFoundError('Instagram comment rule not found');
+    return prisma.instagramCommentRule.update({
+      where: { id: existing.id },
+      data: {
+        ...(dto.keyword !== undefined ? { keyword: dto.keyword } : {}),
+        ...(dto.publicReply !== undefined ? { publicReply: dto.publicReply } : {}),
+        ...(dto.privateReply !== undefined ? { privateReply: dto.privateReply } : {}),
+        ...(dto.enabled !== undefined ? { enabled: dto.enabled } : {}),
+      },
+    });
+  }
+
+  async listInstagramLogs(actor: IntegrationActorContext) {
+    const prisma = this.getPrisma();
+    const customerId = this.requireCustomerId(actor);
+    return prisma.instagramCommentLog.findMany({
+      where: { customerId },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
   }
 }

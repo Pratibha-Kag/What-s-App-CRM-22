@@ -4,6 +4,7 @@ import { sendSuccess } from '../../common/responses/apiResponse';
 import { paginationQuerySchema } from '../../common/utils/pagination';
 import {
   conversationIdParamsSchema,
+  createConversationDtoSchema,
   listConversationsQuerySchema,
   messageIdParamsSchema,
   sendMessageDtoSchema,
@@ -34,6 +35,13 @@ export class ConversationsController {
     const query = listConversationsQuerySchema.parse(req.query);
     const result = await this.conversationsService.list(query, actor);
     sendSuccess(res, result.items, 200, result.meta);
+  };
+
+  create = async (req: Request, res: Response): Promise<void> => {
+    const actor = getConversationActor(req);
+    const dto = createConversationDtoSchema.parse(req.body);
+    const result = await this.conversationsService.create(dto, actor);
+    sendSuccess(res, result.conversation, result.created ? 201 : 200);
   };
 
   update = async (req: Request, res: Response): Promise<void> => {

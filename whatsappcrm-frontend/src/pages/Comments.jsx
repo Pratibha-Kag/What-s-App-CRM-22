@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { apiRequest, isApiAuthEnabled } from '../services/api';
 import {
     Instagram,
     MessageCircle,
@@ -78,8 +79,37 @@ const INITIAL_ACTIVITY_LOGS = [
 ];
 
 const Comments = () => {
-    const [rules, setRules] = useState(DEFAULT_KEYWORD_RULES);
-    const [logs, setLogs] = useState(INITIAL_ACTIVITY_LOGS);
+    const [rules, setRules] = useState(isApiAuthEnabled() ? [] : DEFAULT_KEYWORD_RULES);
+    const [logs, setLogs] = useState(isApiAuthEnabled() ? [] : INITIAL_ACTIVITY_LOGS);
+
+    useEffect(() => {
+        if (!isApiAuthEnabled()) return;
+        Promise.all([
+            apiRequest('/instagram/comment-rules'),
+            apiRequest('/instagram/logs'),
+        ])
+            .then(([rulesRes, logsRes]) => {
+                const items = Array.isArray(rulesRes?.data) ? rulesRes.data : [];
+                setRules(items.map((r) => ({
+                    ...r,
+                    matchType: r.matchType || 'Contains',
+                    dispatchesCount: r.dispatchesCount ?? 0,
+                })));
+                const logItems = Array.isArray(logsRes?.data) ? logsRes.data : [];
+                setLogs(logItems.map((l) => ({
+                    id: l.id,
+                    commenter: l.commenterHandle || l.commenter || 'Unknown',
+                    postId: l.postId || '',
+                    keyword: l.matchedKeyword || l.keyword || '',
+                    replyTime: l.createdAt ? new Date(l.createdAt).toLocaleString() : 'Just now',
+                    status: l.status || 'Logged',
+                    guardrailExpires: l.guardrailExpiresAt ? new Date(l.guardrailExpiresAt).toLocaleDateString() : '7 days',
+                })));
+            })
+            .catch((err) => {
+                toast.error(err?.message || 'Failed to load Instagram rules & logs');
+            });
+    }, []);
 
     // New Rule Draft State
     const [newKeyword, setNewKeyword] = useState('');
@@ -92,22 +122,78 @@ const Comments = () => {
     const [simCommentText, setSimCommentText] = useState('Can you share the PRICE for this package?');
     const [simResult, setSimResult] = useState(null);
 
-    const toggleRule = (id) => {
+    const toggleRule = async (id) => {
+        const target = rules.find((r) => r.id === id);
+        if (!target) return;
+        if (isApiAuthEnabled()) {
+            try {
+                const res = await apiRequest(`/instagram/comment-rules/${id}`, {
+                    method: 'PATCH',
+                    body: { enabled: !target.enabled },
+                });
+                const updated = res?.data;
+                setRules((prev) =>
+                    prev.map((r) => (r.id === id ? { ...r, enabled: updated?.enabled ?? !r.enabled } : r))
+                );
+                toast.success('Rule status updated.');
+            } catch (err) {
+                toast.error(err?.message || 'Failed to update rule status');
+            }
+            return;
+        }
         setRules((prev) =>
             prev.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r))
         );
         toast.info('Rule status updated.');
     };
 
-    const handleDeleteRule = (id) => {
+    const handleDeleteRule = async (id) => {
+        if (isApiAuthEnabled()) {
+            try {
+                await apiRequest(`/instagram/comment-rules/${id}`, { method: 'DELETE' });
+                setRules((prev) => prev.filter((r) => r.id !== id));
+                toast.success('Keyword rule removed.');
+            } catch (err) {
+                toast.error(err?.message || 'Failed to delete keyword rule');
+            }
+            return;
+        }
         setRules((prev) => prev.filter((r) => r.id !== id));
         toast.success('Keyword rule removed.');
     };
 
-    const handleCreateRule = (e) => {
+    const handleCreateRule = async (e) => {
         e.preventDefault();
         if (!newKeyword.trim() || !newPrivateReply.trim()) {
             toast.error('Enter keyword and private DM reply with WhatsApp link.');
+            return;
+        }
+
+        if (isApiAuthEnabled()) {
+            try {
+                const res = await apiRequest('/instagram/comment-rules', {
+                    method: 'POST',
+                    body: {
+                        keyword: newKeyword.trim().toUpperCase(),
+                        publicReply: newPublicReply.trim() || 'Details sent to your DM!',
+                        privateReply: newPrivateReply.trim(),
+                        enabled: true,
+                    },
+                });
+                const created = {
+                    ...(res?.data || {}),
+                    matchType: 'Contains',
+                    dispatchesCount: 0,
+                };
+                setRules((prev) => [created, ...prev]);
+                setNewKeyword('');
+                setNewPublicReply('');
+                setNewPrivateReply('');
+                setIsCreatingRule(false);
+                toast.success(`Keyword automation for "${created.keyword}" created.`);
+            } catch (err) {
+                toast.error(err?.message || 'Failed to create keyword rule');
+            }
             return;
         }
 

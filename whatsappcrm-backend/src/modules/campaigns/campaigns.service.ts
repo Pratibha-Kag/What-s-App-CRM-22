@@ -7,6 +7,7 @@ import type {
   CreateCampaignDto,
   ImportAudienceCsvDto,
   ListCampaignsQuery,
+  UpdateCampaignDto,
 } from './campaigns.dto';
 
 export interface CampaignActorContext {
@@ -219,5 +220,88 @@ export class CampaignsService {
         importedCount,
       };
     });
+  }
+
+  async update(id: string, dto: UpdateCampaignDto, actor: CampaignActorContext) {
+    const prisma = this.getPrisma();
+    const existing = await prisma.campaign.findFirst({
+      where: {
+        id,
+        deletedAt: null,
+        ...(actor.role !== ACTIVE_ROLES.SUPER_ADMIN && actor.tenantCustomerId
+          ? { customerId: actor.tenantCustomerId }
+          : {}),
+      },
+      select: { id: true },
+    });
+    if (!existing) {
+      throw new NotFoundError('Campaign not found');
+    }
+
+    return prisma.campaign.update({
+      where: { id: existing.id },
+      data: {
+        ...(dto.templateId !== undefined ? { templateId: dto.templateId } : {}),
+        ...(dto.name !== undefined ? { name: dto.name } : {}),
+        ...(dto.description !== undefined ? { description: dto.description } : {}),
+        ...(dto.audienceGroupName !== undefined ? { audienceGroupName: dto.audienceGroupName } : {}),
+        ...(dto.scheduledFor !== undefined ? { scheduledFor: dto.scheduledFor } : {}),
+        ...(dto.timezone !== undefined ? { timezone: dto.timezone } : {}),
+      },
+      include: {
+        template: { select: { id: true, name: true, title: true, category: true } },
+        _count: { select: { recipients: true } },
+      },
+    });
+  }
+
+  async remove(id: string, actor: CampaignActorContext) {
+    const prisma = this.getPrisma();
+    const existing = await prisma.campaign.findFirst({
+      where: {
+        id,
+        deletedAt: null,
+        ...(actor.role !== ACTIVE_ROLES.SUPER_ADMIN && actor.tenantCustomerId
+          ? { customerId: actor.tenantCustomerId }
+          : {}),
+      },
+      select: { id: true },
+    });
+    if (!existing) {
+      throw new NotFoundError('Campaign not found');
+    }
+
+    await prisma.campaign.update({
+      where: { id: existing.id },
+      data: { deletedAt: new Date() },
+    });
+  }
+
+  async deleteAudience(id: string, actor: CampaignActorContext) {
+    const prisma = this.getPrisma();
+    const tenantWhere =
+      actor.role !== ACTIVE_ROLES.SUPER_ADMIN && actor.tenantCustomerId
+        ? { customerId: actor.tenantCustomerId }
+        : {};
+
+    const contact = await prisma.audienceContact.findFirst({
+      where: { id, ...tenantWhere },
+      select: { id: true },
+    });
+    if (contact) {
+      await prisma.audienceContact.delete({ where: { id: contact.id } });
+      return;
+    }
+
+    const group = await prisma.audienceGroup.findFirst({
+      where: { id, ...tenantWhere },
+      select: { id: true },
+    });
+    if (group) {
+      await prisma.audienceGroup.delete({ where: { id: group.id } });
+      return;
+    }
+
+    throw new NotFoundError('Audience record not found');
   }
 }

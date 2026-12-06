@@ -63,6 +63,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   const logger = createLogger(env);
   const app = express();
 
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(

@@ -2,19 +2,57 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, QrCode, Phone, CheckCircle2, Loader2, Sparkles, AlertCircle, ShieldCheck } from 'lucide-react';
 import useWhatsAppStore from '../../store/useWhatsAppStore';
+import { isApiAuthEnabled } from '../../services/api';
 import { toast } from '../ui/Toast';
 
 const WhatsAppConnectModal = () => {
     const { isConnectModalOpen, setIsConnectModalOpen, connectAccount, setAccountStatus } = useWhatsAppStore();
-    const [connectMethod, setConnectMethod] = useState('qr'); // 'qr' | 'phone'
-    const [phoneNumber, setPhoneNumber] = useState('+1 (555) 019-2834');
-    const [businessName, setBusinessName] = useState('WhatsApp CRM Official');
+    const apiMode = isApiAuthEnabled();
+    const [connectMethod, setConnectMethod] = useState(apiMode ? 'phone' : 'qr'); // 'qr' | 'phone'
+    const [phoneNumber, setPhoneNumber] = useState('');
+    const [businessName, setBusinessName] = useState('');
+    const [wabaId, setWabaId] = useState('');
+    const [phoneNumberId, setPhoneNumberId] = useState('');
+    const [accessToken, setAccessToken] = useState('');
+    const [errorMsg, setErrorMsg] = useState('');
     const [isConnecting, setIsConnecting] = useState(false);
     const [step, setStep] = useState('idle'); // 'idle' | 'verifying' | 'connected'
 
     if (!isConnectModalOpen) return null;
 
-    const handleConnect = () => {
+    const handleConnect = async () => {
+        setErrorMsg('');
+        if (apiMode) {
+            if (!businessName.trim() || !phoneNumber.trim() || !wabaId.trim() || !phoneNumberId.trim() || !accessToken.trim()) {
+                const msg = 'Business Name, Phone Number, WABA ID, Phone Number ID, and Access Token are required.';
+                setErrorMsg(msg);
+                toast.error(msg);
+                return;
+            }
+            setIsConnecting(true);
+            setStep('verifying');
+            try {
+                await connectAccount({
+                    businessName: businessName.trim(),
+                    phone: phoneNumber.trim(),
+                    wabaId: wabaId.trim(),
+                    phoneNumberId: phoneNumberId.trim(),
+                    accessToken: accessToken.trim(),
+                });
+                setStep('connected');
+                toast.success('WhatsApp Business Account connected successfully!');
+                setStep('idle');
+            } catch (err) {
+                const msg = err?.message || 'Failed to connect WhatsApp Cloud API account';
+                setErrorMsg(msg);
+                toast.error(msg);
+                setStep('idle');
+            } finally {
+                setIsConnecting(false);
+            }
+            return;
+        }
+
         setIsConnecting(true);
         setStep('verifying');
         setAccountStatus('connecting');
@@ -167,13 +205,49 @@ const WhatsAppConnectModal = () => {
                                         type="text"
                                         value={phoneNumber}
                                         onChange={(e) => setPhoneNumber(e.target.value)}
-                                        placeholder="+1 (555) 000-0000"
+                                        placeholder="+15550000000"
                                         className="w-full bg-[#111318] border border-[#2D333B] focus:border-[#8B5CF6] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none transition-colors font-mono"
                                     />
                                 </div>
+                                <div>
+                                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest block mb-1.5 ml-1">WABA ID (Meta Business Account ID)</label>
+                                    <input
+                                        type="text"
+                                        value={wabaId}
+                                        onChange={(e) => setWabaId(e.target.value)}
+                                        placeholder="e.g. 102938475610293"
+                                        className="w-full bg-[#111318] border border-[#2D333B] focus:border-[#8B5CF6] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none transition-colors font-mono"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest block mb-1.5 ml-1">Phone Number ID</label>
+                                    <input
+                                        type="text"
+                                        value={phoneNumberId}
+                                        onChange={(e) => setPhoneNumberId(e.target.value)}
+                                        placeholder="e.g. 109876543210987"
+                                        className="w-full bg-[#111318] border border-[#2D333B] focus:border-[#8B5CF6] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none transition-colors font-mono"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest block mb-1.5 ml-1">Permanent Access Token</label>
+                                    <input
+                                        type="password"
+                                        value={accessToken}
+                                        onChange={(e) => setAccessToken(e.target.value)}
+                                        placeholder="EAAG..."
+                                        className="w-full bg-[#111318] border border-[#2D333B] focus:border-[#8B5CF6] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none transition-colors font-mono"
+                                    />
+                                </div>
+                                {errorMsg && (
+                                    <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-start gap-2.5 text-xs text-rose-300">
+                                        <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                                        <span>{errorMsg}</span>
+                                    </div>
+                                )}
                                 <div className="p-3 bg-[#111318] border border-[#2D333B] rounded-xl flex items-start gap-2.5 text-xs text-slate-400">
                                     <ShieldCheck size={16} className="text-emerald-400 shrink-0 mt-0.5" />
-                                    <span>Demo environment: Simulated pairing token will be generated automatically upon connecting.</span>
+                                    <span>{apiMode ? 'Credentials are encrypted with AES-256-GCM before storage.' : 'Demo environment: Simulated pairing token will be generated automatically upon connecting.'}</span>
                                 </div>
                             </div>
                         )}

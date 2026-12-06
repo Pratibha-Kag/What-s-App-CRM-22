@@ -25,6 +25,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { FaWhatsapp, FaFacebook, FaGoogle } from 'react-icons/fa';
 import useAppStore, { getRolePath, normalizeRoleKey } from '../store/useStore';
+import { isApiAuthEnabled } from '../services/api';
 import useWhatsAppStore from '../store/useWhatsAppStore';
 import { exportRowsToCsv, resolveScopedCustomerId } from '../lib/crmUtils';
 import { toast } from '../components/ui/Toast';
@@ -422,6 +423,9 @@ const SimpleLeads = () => {
         customers,
         users = [],
         leads,
+        fetchLeads,
+        fetchUsers,
+        fetchCustomers,
         addCrmLead,
         updateCrmLead,
         assignCrmLead,
@@ -433,6 +437,17 @@ const SimpleLeads = () => {
     const isSuperAdmin = normalizedRole === 'SUPER_ADMIN';
     const isCustomerAdmin = ['ADMIN', 'CUSTOMER_ADMIN'].includes(normalizedRole);
     const isAgent = normalizedRole === 'AGENT';
+
+    useEffect(() => {
+        if (!isApiAuthEnabled()) return;
+        fetchLeads().catch((err) => toast.error(err?.message || 'Failed to load leads.'));
+        if (isSuperAdmin || isCustomerAdmin) {
+            fetchUsers().catch((err) => toast.error(err?.message || 'Failed to load workspace users.'));
+        }
+        if (isSuperAdmin) {
+            fetchCustomers().catch((err) => toast.error(err?.message || 'Failed to load workspaces.'));
+        }
+    }, [isSuperAdmin, isCustomerAdmin, fetchLeads, fetchUsers, fetchCustomers]);
     const defaultCustomerId =
         selectedAccount?.id && selectedAccount.id !== 'platform'
             ? selectedAccount.id
@@ -503,20 +518,32 @@ const SimpleLeads = () => {
         });
     }, [leads, activeCustomerScope, isAgent, user, filterStage, filterAssigned, filterSource, searchTerm]);
 
-    const handleStageChange = (id, newStage) => {
-        updateCrmLead(id, { stage: newStage });
-        toast.success(`Lead stage updated to ${newStage}`);
+    const handleStageChange = async (id, newStage) => {
+        try {
+            await updateCrmLead(id, { stage: newStage });
+            toast.success(`Lead stage updated to ${newStage}`);
+        } catch (err) {
+            toast.error(err?.message || 'Failed to update lead stage');
+        }
     };
 
-    const handleAssignmentChange = (id, agentId) => {
-        assignCrmLead(id, agentId);
-        toast.success('Lead assigned successfully!');
+    const handleAssignmentChange = async (id, agentId) => {
+        try {
+            await assignCrmLead(id, agentId);
+            toast.success('Lead assigned successfully!');
+        } catch (err) {
+            toast.error(err?.message || 'Failed to assign lead');
+        }
     };
 
-    const handleClaimLead = (lead) => {
+    const handleClaimLead = async (lead) => {
         if (!user?.id) return;
-        assignCrmLead(lead.id, user.id);
-        toast.success(`Claimed "${lead.name}" into your assigned leads.`);
+        try {
+            await assignCrmLead(lead.id, user.id);
+            toast.success(`Claimed "${lead.name}" into your assigned leads.`);
+        } catch (err) {
+            toast.error(err?.message || 'Failed to claim lead');
+        }
     };
 
     const handleOpenLeadChat = (lead) => {
@@ -524,33 +551,39 @@ const SimpleLeads = () => {
         navigate(`/${getRolePath(role)}/inbox?lead=${lead.id}&phone=${encodeURIComponent(lead.phone || '')}`);
     };
 
-    const handleSaveProfile = (formData) => {
-        if (editingLead?.id) {
-            updateCrmLead(editingLead.id, formData);
-            toast.success('Lead updated successfully!');
-            setEditingLead(null);
-            return;
-        }
+    const handleSaveProfile = async (formData) => {
+        try {
+            if (editingLead?.id) {
+                await updateCrmLead(editingLead.id, formData);
+                toast.success('Lead updated successfully!');
+                setEditingLead(null);
+                return;
+            }
 
-        const res = addCrmLead({
-            ...formData,
-            customerId: isSuperAdmin ? formData.customerId : defaultCustomerId,
-        });
-
-        if (res.duplicate) {
-            setDuplicateReview({
-                match: res.duplicate,
-                incomingLead: {
-                    ...formData,
-                    customerId: isSuperAdmin ? formData.customerId : defaultCustomerId,
-                },
+            const res = await addCrmLead({
+                ...formData,
+                customerId: isSuperAdmin ? formData.customerId : defaultCustomerId,
             });
-            return;
-        }
 
-        if (res.ok) {
-            toast.success('Lead created successfully!');
-            setEditingLead(null);
+            if (res?.duplicate) {
+                setDuplicateReview({
+                    match: res.duplicate,
+                    incomingLead: {
+                        ...formData,
+                        customerId: isSuperAdmin ? formData.customerId : defaultCustomerId,
+                    },
+                });
+                return;
+            }
+
+            if (res?.ok) {
+                toast.success('Lead created successfully!');
+                setEditingLead(null);
+            } else if (res?.error) {
+                toast.error(res.error);
+            }
+        } catch (err) {
+            toast.error(err?.message || 'Failed to save lead');
         }
     };
 

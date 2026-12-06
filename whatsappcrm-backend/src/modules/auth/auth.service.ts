@@ -94,10 +94,11 @@ function sanitizeUser(user: UserWithRelations): SanitizedUser {
 }
 
 export function buildRefreshCookieOptions(env: AppEnv): CookieOptions {
+  const isProd = env.NODE_ENV === 'production';
   return {
     httpOnly: true,
-    secure: env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
     path: `${env.API_PREFIX}/auth`,
     maxAge: env.JWT_REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000,
   };

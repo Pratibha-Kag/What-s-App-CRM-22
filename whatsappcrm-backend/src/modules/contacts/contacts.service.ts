@@ -178,4 +178,27 @@ export class ContactsService {
       ])
     );
   }
+
+  async remove(id: string, actor: ContactActorContext) {
+    const prisma = this.getPrisma();
+    const existing = await prisma.contact.findFirst({
+      where: {
+        id,
+        deletedAt: null,
+        ...(actor.role !== ACTIVE_ROLES.SUPER_ADMIN && actor.tenantCustomerId
+          ? { customerId: actor.tenantCustomerId }
+          : {}),
+      },
+      select: { id: true },
+    });
+
+    if (!existing) {
+      throw new NotFoundError('Contact not found');
+    }
+
+    await prisma.contact.update({
+      where: { id: existing.id },
+      data: { deletedAt: new Date() },
+    });
+  }
 }

@@ -33,6 +33,7 @@ import {
     RefreshCw,
 } from 'lucide-react';
 import useAppStore, { getRolePath, normalizeRoleKey } from '../store/useStore';
+import { isApiAuthEnabled } from '../services/api';
 import { mockScraperCategories } from '../mock/mockData';
 import { detectDuplicateLead, exportRowsToCsv, resolveScopedCustomerId } from '../lib/crmUtils';
 import { toast } from '../components/ui/Toast';
@@ -158,6 +159,7 @@ const GoogleScraper = () => {
         contacts,
         addCrmLead,
         googleBusinessProfilesByCustomer,
+        fetchGoogleBusinessProfile,
         connectGoogleBusiness,
         disconnectGoogleBusiness,
         testGoogleBusinessConnection,
@@ -166,6 +168,8 @@ const GoogleScraper = () => {
         deleteExtractedBusiness,
         updateExtractedBusinessStatus,
         scraperExecutionHistoryByCustomer,
+        fetchGooglePlacesSearches,
+        runGooglePlacesSearch,
         addScraperExecution,
     } = useAppStore();
 
@@ -179,6 +183,15 @@ const GoogleScraper = () => {
     const activeCustomer = useMemo(() => {
         return customers.find((c) => c.id === activeCustomerId) || customers[0] || { id: 'cust-001', companyName: 'Apex Digital Solutions' };
     }, [customers, activeCustomerId]);
+
+    useEffect(() => {
+        fetchGoogleBusinessProfile(activeCustomerId).catch((err) => {
+            toast.error(err?.message || 'Failed to load Google Business profile');
+        });
+        fetchGooglePlacesSearches(activeCustomerId).catch((err) => {
+            toast.error(err?.message || 'Failed to load Google Places searches');
+        });
+    }, [fetchGoogleBusinessProfile, fetchGooglePlacesSearches, activeCustomerId]);
 
     // Google Business profile state for active customer
     const businessProfile = useMemo(() => {
@@ -325,10 +338,44 @@ const GoogleScraper = () => {
         }, 700);
     };
 
-    // Scraper simulation runner
-    const handleStartScraping = () => {
+    // Scraper runner (calls backend POST /google-places/search in API mode)
+    const handleStartScraping = async () => {
         if (!keyword.trim()) {
             toast.error('Please enter a search keyword or business type.');
+            return;
+        }
+
+        if (isApiAuthEnabled()) {
+            setIsScraping(true);
+            setScrapeProgress(30);
+            setScrapeStatusMessage(`Submitting Google Places search for "${keyword}" in ${city}, ${country}...`);
+            try {
+                const res = await runGooglePlacesSearch(activeCustomerId, {
+                    keyword: keyword.trim(),
+                    category: selectedCategory,
+                    location: `${city}, ${country}`,
+                });
+                const results = Array.isArray(res?.results) ? res.results : [];
+                setScrapeProgress(100);
+                setKpiExtractedCount(results.length);
+                setKpiContactsCount(results.length);
+                if (results.length > 0) {
+                    addExtractedBusinesses(activeCustomerId, results);
+                }
+                if (res?.configured) {
+                    setScrapeStatusMessage(`Search queued (${results.length} results returned).`);
+                    toast.success(`Google Places search recorded for "${keyword}".`);
+                } else {
+                    setScrapeStatusMessage('Search recorded in database (Google Places API key not configured yet).');
+                    toast.info('Search recorded in PostgreSQL. Configure GOOGLE_PLACES_API_KEY in Phase 2 for live Places results.');
+                }
+            } catch (err) {
+                setScrapeProgress(0);
+                setScrapeStatusMessage(err?.message || 'Google Places search failed');
+                toast.error(err?.message || 'Google Places search failed');
+            } finally {
+                setIsScraping(false);
+            }
             return;
         }
 

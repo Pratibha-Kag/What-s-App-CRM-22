@@ -19,7 +19,7 @@ import {
 import { FaFacebook, FaGoogle } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import useAppStore, { getRolePath, normalizeRoleKey } from '../../store/useStore';
-import { mockUsers } from '../../mock/mockData';
+import { isApiAuthEnabled } from '../../services/api';
 import { toast } from '../ui/Toast';
 import DuplicateReviewModal from './DuplicateReviewModal';
 
@@ -81,7 +81,10 @@ const LeadSourceHub = ({
         role,
         selectedAccount,
         customers,
+        users = [],
+        fetchUsers,
         leadSources,
+        fetchLeadSources,
         leadAutomationConfig,
         updateLeadSource,
         testLeadSourceConnection,
@@ -118,6 +121,15 @@ const LeadSourceHub = ({
         qualification: 'BSc Computer Science',
     });
     const [lastCapturedBanner, setLastCapturedBanner] = useState(null);
+
+    useEffect(() => {
+        fetchLeadSources(targetCustomerId).catch((err) => {
+            toast.error(err?.message || 'Failed to load lead sources');
+        });
+        if (fetchUsers) {
+            fetchUsers().catch(() => {});
+        }
+    }, [fetchLeadSources, fetchUsers, targetCustomerId]);
     const [openMappingField, setOpenMappingField] = useState(null);
     const mappingContainerRef = useRef(null);
 
@@ -140,18 +152,26 @@ const LeadSourceHub = ({
         }
     }, [activeSourceId, activeSource]);
 
-    const handleSaveConfig = (e) => {
+    const handleSaveConfig = async (e) => {
         e.preventDefault();
         if (!activeSource) return;
-        updateLeadSource(activeSource.id, {
-            config: configDraft,
-            fieldMapping: mappingDraft,
-        });
-        toast.success(`${activeSource.name} configuration & field mapping saved.`);
+        try {
+            await updateLeadSource(activeSource.id, {
+                config: configDraft,
+                fieldMapping: mappingDraft,
+            }, targetCustomerId);
+            toast.success(`${activeSource.name} configuration & field mapping saved.`);
+        } catch (err) {
+            toast.error(err?.message || 'Failed to save lead source configuration');
+        }
     };
 
     const handleTestConnection = async () => {
         if (!activeSource) return;
+        if (isApiAuthEnabled()) {
+            toast.info('Live external webhook test is scheduled for Phase 2. Save your configuration to persist credentials.');
+            return;
+        }
         setTestingId(activeSource.id);
         await new Promise((resolve) => setTimeout(resolve, 400));
         testLeadSourceConnection(activeSource.id);
@@ -159,11 +179,11 @@ const LeadSourceHub = ({
         toast.success(`${activeSource.name} simulated connection verified.`);
     };
 
-    const handleSimulateIncoming = (e) => {
+    const handleSimulateIncoming = async (e) => {
         e.preventDefault();
         if (!activeSource) return;
         if (!incomingForm.name.trim() || !incomingForm.phone.trim()) {
-            toast.error('Enter both name and phone for simulated incoming lead.');
+            toast.error('Enter both name and phone for incoming lead.');
             return;
         }
 
@@ -178,38 +198,42 @@ const LeadSourceHub = ({
             email: incomingForm.email.trim(),
             country: incomingForm.country.trim() || 'Global',
             qualification: incomingForm.qualification.trim() || 'Direct Lead Form',
-            source: activeSource.sourceLabel,
+            source: activeSource.sourceLabel || activeSource.name,
             stage: 'New',
             customerId: assignedCustomerId,
             assigned_to: assigneeId,
         };
 
-        const res = addCrmLead(incomingPayload);
-        if (res.duplicate) {
-            setDuplicateReview({
-                match: res.duplicate,
-                incomingLead: incomingPayload,
-            });
-            return;
-        }
+        try {
+            const res = await addCrmLead(incomingPayload);
+            if (res?.duplicate) {
+                setDuplicateReview({
+                    match: res.duplicate,
+                    incomingLead: incomingPayload,
+                });
+                return;
+            }
 
-        if (res.ok) {
-            recordLeadSourceSync(activeSource.id);
-            setLastCapturedBanner({
-                leadName: res.lead.name,
-                source: activeSource.name,
-                customerName: res.lead.companyName,
-                automationNote: leadAutomationConfig?.enabled
-                    ? `Triggered ${leadAutomationConfig.triggerEvent} -> ${leadAutomationConfig.channel}`
-                    : 'Automation paused',
-            });
-            toast.success(`Incoming ${activeSource.name} lead synced: ${res.lead.name}`);
+            if (res?.ok) {
+                recordLeadSourceSync(activeSource.id);
+                setLastCapturedBanner({
+                    leadName: res.lead.name,
+                    source: activeSource.name,
+                    customerName: res.lead.companyName,
+                    automationNote: leadAutomationConfig?.enabled
+                        ? `Triggered ${leadAutomationConfig.triggerEvent} -> ${leadAutomationConfig.channel}`
+                        : 'Automation paused',
+                });
+                toast.success(`Incoming ${activeSource.name} lead synced: ${res.lead.name}`);
+            }
+        } catch (err) {
+            toast.error(err?.message || 'Failed to save incoming lead');
         }
     };
 
     const totalReceived = visibleSources.reduce((sum, s) => sum + (Number(s.receivedCount) || 0), 0);
     const connectedCount = visibleSources.filter((s) => s.connected && s.enabled).length;
-    const assignees = mockUsers.filter((u) => ['AGENT', 'ADMIN'].includes(u.role));
+    const assignees = (users || []).filter((u) => ['AGENT', 'ADMIN', 'CUSTOMER_ADMIN'].includes(normalizeRoleKey(u.role)));
 
     return (
         <div className="p-3 sm:p-6 md:p-8 space-y-4 sm:space-y-6 max-w-[1600px] mx-auto pb-12 sm:pb-20 text-white w-full min-w-0 overflow-x-hidden">

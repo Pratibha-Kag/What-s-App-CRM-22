@@ -94,6 +94,11 @@ async function request(method, url, body, options = {}) {
   return payload;
 }
 
+export const apiRequest = (url, options = {}) => {
+  const { method = 'GET', body, ...rest } = options;
+  return request(method, url, body, rest);
+};
+
 const api = {
   get: async (url, options) => {
     if (!isApiAuthEnabled() && typeof url === 'string') {

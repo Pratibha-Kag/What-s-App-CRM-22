@@ -5,6 +5,7 @@ import { buildPaginationMeta, type paginationQuerySchema } from '../../common/ut
 import { getPrismaClient } from '../../config/database';
 import type { z } from 'zod';
 import type {
+  CreateConversationDto,
   ListConversationsQuery,
   SendMessageDto,
   UpdateConversationDto,
@@ -91,6 +92,71 @@ export class ConversationsService {
       items,
       meta: buildPaginationMeta(total, query.page, query.limit),
     };
+  }
+
+  async create(dto: CreateConversationDto, actor: ConversationActorContext) {
+    const prisma = this.getPrisma();
+    const customerId =
+      actor.role === ACTIVE_ROLES.SUPER_ADMIN
+        ? (dto.customerId ?? actor.tenantCustomerId)
+        : actor.tenantCustomerId;
+
+    if (!customerId) {
+      throw new BadRequestError('customerId is required to create a conversation');
+    }
+
+    const existing = await prisma.conversation.findFirst({
+      where: {
+        customerId,
+        channel: dto.channel,
+        OR: [
+          { externalContactId: dto.externalContactId },
+          ...(dto.leadId ? [{ leadId: dto.leadId }] : []),
+        ],
+      },
+      include: {
+        lead: { select: { id: true, name: true, phone: true, stage: true } },
+        assignedUser: { select: { id: true, name: true, email: true } },
+      },
+    });
+
+    if (existing) {
+      return { conversation: existing, created: false };
+    }
+
+    let channelAccount = await prisma.channelAccount.findFirst({
+      where: { customerId, channelType: dto.channel },
+    });
+
+    if (!channelAccount) {
+      channelAccount = await prisma.channelAccount.create({
+        data: {
+          customerId,
+          channelType: dto.channel,
+          status: 'disconnected',
+          businessName: dto.channel === 'Telegram' ? 'Telegram Bot' : 'WhatsApp Business',
+          phoneOrUsername: 'pending',
+        },
+      });
+    }
+
+    const conversation = await prisma.conversation.create({
+      data: {
+        customerId,
+        channelAccountId: channelAccount.id,
+        leadId: dto.leadId ?? null,
+        assignedTo: dto.assignedTo ?? (actor.dashboardTier === DASHBOARD_TIERS.AGENT ? actor.userId : null),
+        channel: dto.channel,
+        externalContactId: dto.externalContactId,
+        tags: dto.tags ?? [],
+      },
+      include: {
+        lead: { select: { id: true, name: true, phone: true, stage: true } },
+        assignedUser: { select: { id: true, name: true, email: true } },
+      },
+    });
+
+    return { conversation, created: true };
   }
 
   async update(id: string, dto: UpdateConversationDto, actor: ConversationActorContext) {

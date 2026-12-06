@@ -62,6 +62,21 @@ export const importAudienceCsvDtoSchema = z
   })
   .strict();
 
+export const updateCampaignDtoSchema = z
+  .object({
+    templateId: z.string().uuid().nullable().optional(),
+    name: z.string().trim().min(2).max(191).optional(),
+    description: z.string().trim().max(2000).nullable().optional(),
+    audienceGroupName: z.string().trim().max(128).nullable().optional(),
+    scheduledFor: z.coerce.date().nullable().optional(),
+    timezone: z.string().trim().max(64).nullable().optional(),
+  })
+  .strict()
+  .refine((val) => Object.keys(val).length > 0, {
+    message: 'At least one field must be provided to update campaign',
+  });
+
 export type ListCampaignsQuery = z.infer<typeof listCampaignsQuerySchema>;
 export type CreateCampaignDto = z.infer<typeof createCampaignDtoSchema>;
+export type UpdateCampaignDto = z.infer<typeof updateCampaignDtoSchema>;
 export type ImportAudienceCsvDto = z.infer<typeof importAudienceCsvDtoSchema>;

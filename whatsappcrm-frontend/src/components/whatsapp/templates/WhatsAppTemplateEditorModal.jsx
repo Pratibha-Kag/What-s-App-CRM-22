@@ -148,7 +148,7 @@ const WhatsAppTemplateEditorModal = () => {
         return Object.keys(errs).length === 0;
     };
 
-    const handleSave = (submitForApproval = false) => {
+    const handleSave = async (submitForApproval = false) => {
         if (!validateForm()) {
             toast.error('Please complete all required fields and variable samples.');
             return;
@@ -166,22 +166,26 @@ const WhatsAppTemplateEditorModal = () => {
             buttons
         };
 
-        if (isEditing) {
-            updateTemplate(editingTemplate.id, formData, submitForApproval);
-            if (editingTemplate.status === 'Approved' && !submitForApproval) {
-                toast.info('Approved template modified. Returned to Draft state for review.');
-            } else if (submitForApproval) {
-                toast.success('Template updated and submitted for approval.');
+        try {
+            if (isEditing) {
+                await updateTemplate(editingTemplate.id, formData, submitForApproval);
+                if (editingTemplate.status === 'Approved' && !submitForApproval) {
+                    toast.info('Approved template modified. Returned to Draft state for review.');
+                } else if (submitForApproval) {
+                    toast.success('Template updated and submitted for approval.');
+                } else {
+                    toast.success('Template updated successfully.');
+                }
             } else {
-                toast.success('Template updated successfully.');
+                await addTemplate(formData, submitForApproval);
+                if (submitForApproval) {
+                    toast.success('Template created and submitted for approval.');
+                } else {
+                    toast.success('Template saved as Draft.');
+                }
             }
-        } else {
-            addTemplate(formData, submitForApproval);
-            if (submitForApproval) {
-                toast.success('Template created and submitted for simulated approval.');
-            } else {
-                toast.success('Template saved as Draft.');
-            }
+        } catch (err) {
+            toast.error(err?.message || 'Failed to save template');
         }
     };
 
